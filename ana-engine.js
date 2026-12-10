@@ -233,7 +233,7 @@
     return records.map((record, index) => {
       if (!record || typeof record !== 'object') fail('JSON summaries must be objects.');
       const values = {}, units = {}, paths = {};
-      const baseUnit = unitOverride || record.diameter_unit || record.size_unit || (typeof record.units === 'string' ? record.units : null);
+      const baseUnit = record.diameter_unit || record.size_unit || (typeof record.units === 'string' ? record.units : null) || unitOverride;
       function walk(object, prefix, depth) {
         if (!object || depth > 5 || Array.isArray(object)) return;
         for (const [rawKey, rawValue] of Object.entries(object)) {
