@@ -9,6 +9,9 @@ The existing generic JSON viewer remains available for non-summary JSON inputs.
 - Alternatively, select the extracted `manifest.json`, CSVs and image together.
 - Add multiple JSON summary files, or JSON arrays with one summary per analysis.
 - Each import adds to the current session; **Clear** resets the session.
+- A WipFrag summary CSV can contain multiple individual image rows and a merged
+  result. Every row is retained as a separate analysis; merged rows are never
+  discarded or averaged into the individual rows.
 
 Manifest versions `0.1.x` and `0.2.x` are supported. Version 0.2 enables the
 vendor summary PSD and comparison metrics. File roles, table locations,
@@ -46,6 +49,37 @@ request shortcut, not a general-purpose AI. Exact choices remain visible in
 the controls. It does not silently invent custom filters from arbitrary text.
 
 ## Compare multiple analyses
+
+The **All analyses — compare PSD curves** panel overlays every selected source
+curve with a distinct color and legend checkbox. Choose passing, cumulative
+retained, or both, on linear/log Size (mm) axes. Source-provided merged rows
+are identified by `is_merged: true`, `role: "merged"`, or an analysis name
+containing the word merge/merged. Unmarked rows remain individual analyses;
+the last row is never automatically assumed to be a merge.
+
+For manifest CSVs, `summary_table.analysis_name_column` and
+`summary_table.analysis_role_column` optionally map custom name/role columns.
+Otherwise common WipFrag analysis-name fields are recognized. One shared set
+of manifest size-column mappings is read for every CSV row. The merged row,
+when identified, supplies the package's default reported PSD, while all rows
+remain available for overlay and metric comparison. Particle-level shape
+results still apply to the package's particle table, not automatically to each
+individual image's summary row.
+
+JSON curves can use `size_distribution`, `psd`, `distribution`, or `curve`
+arrays, with `size_mm` and `percent_passing` (or explicit fraction/retained
+fields). Plain `passing`/`retained` fields require `psd_value_unit` set to
+`fraction` or `percent`. Bare `size`/`diameter` fields require m/mm units.
+Wide WipFrag CSV/JSON size headings such as `10 mm` use the export's stored
+passing fractions. Summary metrics alone cannot reconstruct a full PSD.
+
+**Merge selected individual analyses** calculates an explicitly chosen equal-
+weight mean or custom-relative-weight mean. The user confirms compatible PSD
+bases first. Existing source merged rows are excluded, preventing double-
+counting. Size boundaries must match; no silent interpolation is used.
+The calculated curve is labeled and dashed; it is not claimed to be a physical
+mass-based merge without appropriate input weights and validation. Compared
+curves and the calculated merge can be downloaded as a long-form CSV.
 
 Comparison accepts D20, D50, D80, D95, Xmax, n, and Sphericity (or SPH), with
 case/punctuation variants. Choose one metric for the comparison chart; the table

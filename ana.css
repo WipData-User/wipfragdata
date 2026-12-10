@@ -16,5 +16,8 @@
 .ana-result-table td.num{text-align:right;font-variant-numeric:tabular-nums}
 #comparisonBody td{font-variant-numeric:tabular-nums}
 .ana-chart-description{font-size:14px;color:var(--muted)}
+.curve-legend{display:flex;flex-wrap:wrap;gap:12px 20px;margin:16px 0}.curve-legend label{margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:400}.curve-legend input[type=checkbox]{width:auto;min-height:0}.curve-swatch{display:inline-block;width:28px;height:4px;flex:none}.curve-legend input[type=number]{width:85px;padding:7px;min-height:36px}.curve-legend .weight-label{font-size:13px;color:var(--muted)}
+:root{--curve-1:#087f79;--curve-2:#2864cc;--curve-3:#a65307;--curve-4:#8f44ad;--curve-5:#c13954;--curve-6:#577321;--curve-7:#7552cc;--curve-8:#126b89}
+@media(prefers-color-scheme:dark){:root{--curve-1:#42d3c5;--curve-2:#83adff;--curve-3:#ffc17c;--curve-4:#d7a1f1;--curve-5:#ff93ab;--curve-6:#b3d874;--curve-7:#bda9ff;--curve-8:#79d2ee}}
 @media(max-width:520px){.request-row{flex-direction:column}.hero h1{font-size:32px}.card{padding:16px}.analysis-controls{grid-template-columns:1fr}.ana-chart text{font-size:14px}}
 @media(prefers-color-scheme:dark){.btn-primary{color:#082321}.drop.drag{background:var(--card2)}a{color:#79b4ff}}

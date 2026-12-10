@@ -102,7 +102,7 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
   <!-- IMPORT -->
   <section class="card" id="importCard">
     <h2>Import your analyses</h2>
-    <p class="sub">Choose manifest-enabled .ana / .zip packages, multiple JSON summaries, or an extracted manifest and its source files together. Additional imports are added to your comparison.</p>
+    <p class="sub">Choose manifest-enabled .ana / .zip packages, multiple JSON analyses, a WipFrag summary CSV, or an extracted manifest and its source files together. All individual and merged summary rows are available for comparison.</p>
     <div style="height:14px"></div>
     <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose analysis files">
       <strong>Drop ANA, ZIP or JSON analyses here</strong>
@@ -150,6 +150,22 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
     <div id="anaError" class="hidden error" role="alert"></div>
     <div id="anaView" aria-live="polite"></div>
     <details><summary>Measurement definitions and limitations</summary><div id="anaDefinitions" class="small"></div></details>
+  </section>
+
+  <section class="card hidden" id="psdComparisonCard" aria-labelledby="allPSDTitle">
+    <h2 id="allPSDTitle">All analyses — compare PSD curves</h2>
+    <p class="sub">Individual images and source-provided merged rows keep separate curves, colors and legend entries. Changing the view does not merge the measurements.</p>
+    <div class="analysis-controls">
+      <div><label for="allPSDDisplay">Plot</label><select id="allPSDDisplay"><option value="passing">Percentage passing</option><option value="retained">Cumulative percentage retained</option><option value="both">Passing and retained</option></select></div>
+      <div><label for="allPSDScale">Size axis</label><select id="allPSDScale"><option value="linear">Linear</option><option value="log">Logarithmic</option><option value="both">Both scales</option></select></div>
+      <div><label for="allPSDMergeMethod">Calculated merge weighting</label><select id="allPSDMergeMethod"><option value="equal">Equal analysis weights (mean curve)</option><option value="custom">Custom relative weights</option></select></div>
+    </div>
+    <div id="allPSDLegend" class="curve-legend"></div>
+    <p class="small">Source-provided merged rows are shown as reported. A calculated merge uses only selected individual analyses, never an existing merged row. Matching size boundaries and compatible PSD weighting are required.</p>
+    <label class="check-label"><input id="allPSDCompatible" type="checkbox"> The selected individual curves use a compatible PSD basis</label>
+    <div class="row" style="margin:12px 0"><button class="btn btn-primary btn-sm" id="allPSDMerge">Merge selected individual analyses</button><button class="btn btn-secondary btn-sm" id="allPSDClearMerge">Remove calculated merge</button><button class="btn btn-secondary btn-sm" id="allPSDExport">Download compared PSD data</button></div>
+    <div id="allPSDError" class="error hidden" role="alert"></div>
+    <div id="allPSDCharts" aria-live="polite"></div>
   </section>
 
   <section class="card hidden" id="comparisonCard" aria-labelledby="comparisonTitle">

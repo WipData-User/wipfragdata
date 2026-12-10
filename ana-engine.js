@@ -126,22 +126,29 @@
     });
     if (table.particle_count != null && table.particle_count !== rows.length) fail('Particle count does not match the manifest.');
     if (invalidDiameter || invalidSphericity) warnings.push(`${invalidDiameter} invalid diameter values; ${invalidSphericity} invalid or missing sphericity values. Each analysis reports its valid denominator.`);
-    let psd = [], summaryRecord = null;
+    let psd = [], summaryRecord = null, analyses = [];
     if (m.summary_table && Array.isArray(m.summary_table.numeric_psd_series)) {
       const summaryRows = parseCsv(textFile(files, m.summary_table.file));
-      if (summaryRows.length !== 2) fail('This version supports one vendor summary record per package.');
-      summaryRecord = Object.fromEntries(summaryRows[0].map((key,i)=>[key,summaryRows[1][i]]).filter(([key])=>key));
-      psd = m.summary_table.numeric_psd_series.map(point => {
-        const i = summaryRows[0].indexOf(point.source_column), passing = i >= 0 ? number(summaryRows[1][i]) : null;
-        if (!(point.diameter_mm > 0) || passing === null || passing < 0 || passing > 1) fail('Invalid reported PSD field in manifest or source summary.');
-        return { diameter: point.diameter_mm, passing };
-      }).sort((a, b) => a.diameter - b.diameter);
-      if (psd.some((p, i) => i && (p.diameter <= psd[i - 1].diameter || p.passing < psd[i - 1].passing))) fail('Reported PSD must have unique increasing sizes and nondecreasing passing fractions.');
+      if (summaryRows.length < 2) fail('Vendor summary CSV contains no analysis rows.');
+      analyses = summaryRows.slice(1).map((row,index) => {
+        const record=Object.fromEntries(summaryRows[0].map((key,i)=>[key,row[i]]).filter(([key])=>key));
+        const curve=m.summary_table.numeric_psd_series.map(point=>{
+          const i=summaryRows[0].indexOf(point.source_column),passing=i>=0?number(row[i]):null;
+          if(!(point.diameter_mm>0)||passing===null||passing<0||passing>1)fail('Invalid reported PSD field in analysis row '+(index+2)+'.');
+          return {diameter:point.diameter_mm,passing};
+        });
+        validatePSD(curve);
+        const name=m.summary_table.analysis_name_column&&record[m.summary_table.analysis_name_column]||analysisName(record,(m.analysis&&m.analysis.sample_name||'Analysis')+(summaryRows.length>2?' #'+(index+1):''));
+        const role=m.summary_table.analysis_role_column?analysisRole({...record,role:record[m.summary_table.analysis_role_column]},name):analysisRole(record,name);
+        return {id:'summary-'+index,name:String(name),role,record,psd:curve};
+      });
+      const preferred=analyses.find(a=>a.role==='merged')||analyses[0];
+      summaryRecord=preferred.record;psd=preferred.psd;
     }
     const declaredShape = sph && (sph[1].working_interpretation === 'projected_width / projected_length' || sph[1].formula === 'projected_width / projected_length');
     const declaredCapabilities = m.analysis_capabilities;
     function permitted(name) { return !declaredCapabilities || (declaredCapabilities[name] && !['unavailable', 'requires_additional_samples'].includes(declaredCapabilities[name].status)); }
-    return { manifest: m, files, particles, psd, summaryRecord, warnings, invalidDiameter, invalidSphericity,
+    return { manifest: m, files, particles, psd, analyses, summaryRecord, warnings, invalidDiameter, invalidSphericity,
       shapeInterpretation: !!declaredShape,
       capabilities: { psd: psd.length > 1 && permitted('reported_psd'), diameter: permitted('particle_diameter_distribution'),
         sphericity: !!sph && permitted('sphericity'), elongation: !!declaredShape && permitted('elongation') },
@@ -197,6 +204,8 @@
   }
   function request(text) {
     const q = text.toLowerCase();
+    if(/\bmerge\b/.test(q)&&/analys|curve|psd/.test(q))return {analysis:'mergepsd'};
+    if(/all analys|all curves|compare.*(?:psd|passing|retained)|(?:psd|curves).*(?:compare|all)/.test(q))return {analysis:'allpsd'};
     if (/flat|astm|elongat/.test(q)) {
       const result = { analysis: 'elongation', shapeAssumptionRequired: true };
       const cutoff = /(?:exclud\w*|disregard|ignore|remove)\s+(?:particles?\s+)?(?:with\s+diameter\s+)?(?:below|under|less than|<)\s*(\d+(?:\.\d+)?)\s*(mm|millimetres|millimeters|m)\b/.exec(q);
@@ -210,6 +219,66 @@
     fail('Choose an analysis below, or ask for PSD, diameter, sphericity, comparison, elongation or the original image.');
   }
   const metricKeys = ['D20','D50','D80','D95','Xmax','n','Sphericity'];
+  function validatePSD(points){
+    points.sort((a,b)=>a.diameter-b.diameter);
+    if(points.length<2||points.some((p,i)=>!Number.isFinite(p.diameter)||p.diameter<=0||!Number.isFinite(p.passing)||p.passing<0||p.passing>1||(i&&(p.diameter<=points[i-1].diameter||p.passing<points[i-1].passing))))fail('PSD must have unique increasing sizes and nondecreasing passing fractions in [0,1].');
+    return points;
+  }
+  function analysisName(record,fallback){return String(record.sample_name||record.analysis_name||record['Analysis Name']||record.AnalysisName||record.name||record.blast_id||fallback);}
+  function analysisRole(record,name){return record.is_merged===true||String(record.is_merged).toLowerCase()==='true'||String(record.role||record.analysis_role).toLowerCase()==='merged'||/\bmerged?\b/i.test(name)?'merged':'analysis';}
+  function summaryRecords(data){return Array.isArray(data)?data:['analyses','results','records','data'].map(k=>data&&data[k]).find(Array.isArray)||[data];}
+  function jsonAnalyses(data,fileName,unitOverride=null){
+    const records=summaryRecords(data);
+    if(records.length>1000)fail('Up to 1,000 analysis summaries are supported.');
+    return records.map((record,index)=>{
+      if(!record||typeof record!=='object')fail('Analysis summaries must be objects.');
+      const name=analysisName(record,fileName+(records.length>1?' #'+(index+1):''));
+      let metrics;
+      try{metrics=jsonMetrics(record,fileName,unitOverride)[0];}catch(err){if(!/No D20/.test(err.message))throw err;metrics=metricRecord({}, {},name,'JSON summary: '+fileName);}
+      let psd=[];
+      const wide=Object.keys(record).filter(key=>/^\d+(?:\.\d+)? mm$/.test(key));
+      if(wide.length>=2){
+        psd=wide.map(key=>({diameter:Number(key.slice(0,-3)),passing:number(record[key])}));
+      }else{
+        const nested=['size_distribution','psd','distribution','curve'].map(key=>record[key]).find(Array.isArray);
+        if(nested&&nested.length){
+          psd=nested.map(point=>{
+            const sk=['size_mm','diameter_mm','sieve_mm','size','diameter'].find(k=>Object.hasOwn(point,k));
+            const pk=['percent_passing','passing_percent','passing_fraction','percent_retained','retained_percent','retained_fraction','passing','retained'].find(k=>Object.hasOwn(point,k));
+            if(!sk||!pk)fail('PSD points need size and passing/retained fields.');
+            const unit=sk.endsWith('_mm')?'mm':record.diameter_unit||record.size_unit||unitOverride;
+            if(!['m','mm'].includes(unit))fail('PSD sizes need explicit m or mm units in '+fileName+'.');
+            const raw=number(point[pk]);
+            if(raw===null)fail('Missing numeric PSD value in '+fileName+'.');
+            const basis=pk.includes('fraction')?'fraction':pk.includes('percent')?'percent':record.psd_value_unit;
+            if(!['fraction','percent'].includes(basis))fail('Plain passing/retained fields need psd_value_unit set to fraction or percent.');
+            const fraction=raw/(basis==='percent'?100:1);
+            return {diameter:number(point[sk])===null?NaN:number(point[sk])*(unit==='m'?1000:1),passing:pk.includes('retained')?1-fraction:fraction};
+          });
+        }
+      }
+      if(psd.length)validatePSD(psd);
+      if(!psd.length&&!Object.values(metrics.metrics).some(m=>m.value!==null))fail('No supported summary metrics or PSD curve found in '+fileName+'.');
+      return {...metrics,name,record,psd,role:analysisRole(record,name),weighting:record.psd_weighting||'unspecified'};
+    });
+  }
+  function csvAnalyses(text,fileName){
+    const rows=parseCsv(text);if(rows.length<2)fail('Summary CSV needs a header and analysis rows.');
+    const records=rows.slice(1).map(row=>Object.fromEntries(rows[0].map((key,i)=>[key,row[i]]).filter(([key])=>key)));
+    // WipFrag's wide size-class headings explicitly carry mm; its scalar size metrics share that export convention.
+    if(!rows[0].some(key=>/^\d+(?:\.\d+)? mm$/.test(key)))fail('Standalone CSV needs WipFrag size-class headings such as 10 mm. Particle CSV belongs with its manifest.');
+    return jsonAnalyses(records.map(r=>({...r,diameter_unit:'mm'})),fileName);
+  }
+  function mergePSD(series,weights){
+    if(series.length<2)fail('Select at least two individual PSD curves to calculate a merge.');
+    if(series.some(s=>s.role==='merged'))fail('Exclude source-provided merged rows from a new merge to avoid double-counting.');
+    if(!Array.isArray(weights)||weights.length!==series.length||weights.some(w=>!Number.isFinite(w)||w<=0))fail('Each selected individual analysis needs a positive finite merge weight.');
+    const reference=series[0].psd;
+    if(series.some(s=>s.psd.length!==reference.length||s.psd.some((p,i)=>Math.abs(p.diameter-reference[i].diameter)>Math.max(1,p.diameter)*1e-9)))fail('Merging requires matching size boundaries. Individual curves can still be compared without interpolation.');
+    const total=weights.reduce((a,b)=>a+b,0);if(!Number.isFinite(total))fail('Merge weights are too large.');
+    const psd=reference.map((p,i)=>({diameter:p.diameter,passing:series.reduce((sum,s,j)=>sum+s.psd[i].passing*(weights[j]/total),0)}));
+    validatePSD(psd);return {name:'Calculated merge',role:'calculated_merge',psd,weighting:'User-selected weighted mean of PSD fractions',weights:series.map((s,i)=>({name:s.name,weight:weights[i]}))};
+  }
   function metricRecord(values, units, name, source) {
     const metrics = {};
     for (const key of metricKeys) {
@@ -265,5 +334,5 @@
       return { ...metricRecord(values,units,String(name),'JSON summary: '+fileName), fieldPaths:paths };
     });
   }
-  return { unzip, load, parseCsv, safePath, number, select, statistics, reportedPSD, elongation, histogram, shapeGroups, request, crc32, metricKeys, manifestMetrics, jsonMetrics };
+  return { unzip, load, parseCsv, safePath, number, select, statistics, reportedPSD, elongation, histogram, shapeGroups, request, crc32, metricKeys, manifestMetrics, jsonMetrics, jsonAnalyses, csvAnalyses, mergePSD };
 });

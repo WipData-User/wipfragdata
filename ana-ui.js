@@ -1,7 +1,8 @@
 (function () {
   'use strict';
   const E = window.AnaEngine, $ = id => document.getElementById(id);
-  const packages = [], comparisons = [], jsonImports = [];
+  const packages = [], comparisons = [], jsonImports = [], curves = [];
+  let calculatedMerge=null;
   let sequence = 0, active = null, imageUrl = null, lastResult = null, importing = false;
   const escape = window.escapeHtml;
   const num = v => v === null || v === undefined ? '—' : Number(v).toLocaleString(undefined, { maximumFractionDigits: 4 });
@@ -13,7 +14,8 @@
   function csv(rows) { return rows.map(row => row.map(value => '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"').join(',')).join('\n'); }
   function resetImage() { if (imageUrl) URL.revokeObjectURL(imageUrl); imageUrl = null; }
   function clear() {
-    packages.length = comparisons.length = jsonImports.length = 0; active = null; lastResult = null; resetImage();
+    packages.length = comparisons.length = jsonImports.length = curves.length = 0; calculatedMerge=null; active = null; lastResult = null; resetImage();
+    $('psdComparisonCard').classList.add('hidden');
     $('anaWorkspace').classList.add('hidden'); $('comparisonCard').classList.add('hidden');
     document.body.classList.remove('manifest-active'); $('anaView').replaceChildren(); $('comparisonChart').replaceChildren();
   }
@@ -62,25 +64,37 @@
             } else files = await E.unzip(await job.file.arrayBuffer());
             const dataset = await E.load(files);
             dataset.id = 'package-' + (++sequence); dataset.fileName = job.name;
-            packages.push(dataset); comparisons.push({ id: dataset.id, ...E.manifestMetrics(dataset) });
+            packages.push(dataset);
+            const summaries=dataset.analyses.length?dataset.analyses:[{id:'default',name:dataset.sampleName,record:dataset.summaryRecord,psd:dataset.psd,role:'analysis'}];
+            for(const summary of summaries){
+              comparisons.push({id:dataset.id+'-'+summary.id,...E.manifestMetrics({...dataset,summaryRecord:summary.record,sampleName:summary.name})});
+              if(summary.psd.length)curves.push({id:dataset.id+'-'+summary.id,name:summary.name,psd:summary.psd,role:summary.role,weighting:dataset.psdBasis,sourceName:job.name,selected:true,weight:1});
+            }
             activate(dataset); loaded++;
           } else if (/\.json$/i.test(job.name)) {
             if (job.file.size > 20 * 1024 * 1024) throw new Error('JSON file exceeds the 20 MB limit.');
             const text = await job.file.text(), value = JSON.parse(text);
             if (value.schema_version && value.measurement_table) throw new Error('Select manifest.json together with its CSV files, or upload the complete ANA/ZIP.');
             let metrics;
-            try { metrics = E.jsonMetrics(value,job.name,$('comparisonUnit').value || null); }
+            try { metrics = E.jsonAnalyses(value,job.name,$('comparisonUnit').value || null); }
             catch (err) {
-              if (fileList.length === 1 && /No D20/.test(err.message)) { clear(); window.analyze(text,job.name,job.file.size); loaded++; continue; }
+              if (fileList.length === 1 && /No supported summary/.test(err.message)) { clear(); window.analyze(text,job.name,job.file.size); loaded++; continue; }
               throw err;
             }
             const id = 'json-' + (++sequence); jsonImports.push({ id, value, fileName:job.name });
             comparisons.push(...metrics.map((m,i) => ({...m,id:id+'-'+i,parent:id})));
+            for(const [i,m] of metrics.entries())if(m.psd.length)curves.push({id:id+'-'+i,name:m.name,psd:m.psd,role:m.role,weighting:m.weighting,sourceName:job.name,selected:true,weight:1});
             document.body.classList.add('manifest-active'); $('results').classList.add('hidden'); loaded++;
+          } else if(/\.csv$/i.test(job.name)){
+            const analyses=E.csvAnalyses(await job.file.text(),job.name),id='csv-'+(++sequence);
+            comparisons.push(...analyses.map((m,i)=>({...m,id:id+'-'+i})));
+            for(const [i,m] of analyses.entries())if(m.psd.length)curves.push({id:id+'-'+i,name:m.name,psd:m.psd,role:m.role,weighting:m.weighting,sourceName:job.name,selected:true,weight:1});
+            document.body.classList.add('manifest-active');$('results').classList.add('hidden');loaded++;
           } else throw new Error('Select the extracted manifest and its source files together, or use ANA, ZIP or JSON.');
         } catch (err) { failures.push(job.name + ': ' + err.message); }
       }
       renderComparisons();
+      calculatedMerge=null;renderCurveLegend();renderCurveComparison();syncAllAnalysisOptions();
       $('fileMeta').textContent = `${loaded} import${loaded === 1 ? '' : 's'} added; ${packages.length} package${packages.length === 1 ? '' : 's'}, ${comparisons.length} comparison record${comparisons.length === 1 ? '' : 's'} loaded`;
       if (failures.length) window.showError($('importError'),failures.join('\n'));
     } finally { importing = false; $('fileInput').value = ''; }
@@ -134,6 +148,10 @@
     const analysis=$('anaAnalysis').value;
     document.querySelectorAll('[data-for]').forEach(el=>el.hidden=!el.dataset.for.split(' ').includes(analysis));
     if(analysis==='psd'&&$('anaDisplay').value==='class_retained')$('anaScale').parentElement.hidden=true;
+    if(analysis==='allpsd'||analysis==='mergepsd'){
+      $('anaView').append(element('p',analysis==='mergepsd'?'Choose the merge weighting below, confirm that the individual PSD bases are compatible, then merge the selected individual analyses.':'All individual and merged PSD curves are available in the comparison panel below.'));
+      renderCurveComparison();$('psdComparisonCard').scrollIntoView({behavior:'smooth',block:'start'});return;
+    }
     try {
       const population=E.select(active,analysis==='psd'?null:cutoff());
       const parent=$('anaView'), scales=$('anaScale').value==='both'?['linear','log']:[$('anaScale').value];
@@ -203,7 +221,77 @@
     if(valid.length){metricBars(figure(key+' comparison', $('comparisonChart')),valid.map(c=>({label:c.name,value:c.metrics[key].value})),valid[0].metrics[key].unit,key+' comparison');}
     else $('comparisonChart').append(element('p','No comparable values with known units for this metric.'));
   }
-  $('anaDataset').onchange=()=>activate(packages.find(p=>p.id===$('anaDataset').value));
+  function syncAllAnalysisOptions(){
+    for(const value of ['allpsd','mergepsd']){
+      const existing=Array.from($('anaAnalysis').options).find(o=>o.value===value);if(existing)existing.remove();
+    }
+    if(curves.length>1){option($('anaAnalysis'),'allpsd','All analyses — compare PSD curves');option($('anaAnalysis'),'mergepsd','Merge all selected individual analyses');}
+  }
+  const curveColor=c=>'var(--curve-'+((curves.findIndex(s=>s.id===c.id)%8+8)%8+1)+')';
+  function renderCurveLegend(){
+    $('allPSDLegend').replaceChildren();
+    for(const c of curves){
+      const label=element('label'),check=element('input');check.type='checkbox';check.checked=c.selected;
+      check.setAttribute('aria-label','Show PSD '+c.name+' from '+c.sourceName);
+      check.onchange=()=>{c.selected=check.checked;calculatedMerge=null;renderCurveComparison();};
+      const swatch=element('span',undefined,'curve-swatch');swatch.style.background=curveColor(c);
+      label.append(check,swatch,element('span',c.name+(c.role==='merged'?' (source merge)':'')+' — '+c.sourceName));
+      const weightLabel=element('span','Relative weight','weight-label'),weight=element('input');weight.type='number';weight.min='0';weight.step='any';weight.value=c.weight;
+      weight.setAttribute('aria-label','Merge weight for '+c.name+' from '+c.sourceName);
+      weight.disabled=c.role==='merged'||$('allPSDMergeMethod').value!=='custom';
+      weight.oninput=()=>{c.weight=weight.value===''?null:Number(weight.value);calculatedMerge=null;renderCurveComparison();};
+      label.append(weightLabel,weight);$('allPSDLegend').append(label);
+    }
+  }
+  function multiCurvePlot(parent,series,display,scale){
+    const width=Math.max(280,Math.min(1000,parent.clientWidth||680)),height=330,left=54,right=24,top=22,bottom=62;
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('ana-chart');svg.setAttribute('width',width);svg.setAttribute('height',height);svg.setAttribute('role','img');svg.setAttribute('aria-label',`${display} PSD comparison of ${series.length} curves, ${scale} Size (mm) axis`);
+    function add(tag,attrs,text){const el=document.createElementNS(svg.namespaceURI,tag);for(const[k,v]of Object.entries(attrs))el.setAttribute(k,v);if(text!==undefined)el.textContent=text;svg.append(el);return el;}
+    let min=Math.min(...series.map(s=>s.psd[0].diameter)),max=Math.max(...series.map(s=>s.psd[s.psd.length-1].diameter));
+    if(max===min){min/=1.1;max*=1.1;}
+    const T=v=>scale==='log'?Math.log10(v):v,X=v=>left+(T(v)-T(min))/(T(max)-T(min))*(width-left-right),Y=v=>height-bottom-v/100*(height-top-bottom);
+    for(const y of [0,25,50,75,100]){add('line',{x1:left,x2:width-right,y1:Y(y),y2:Y(y),class:'ana-axis'});add('text',{x:left-8,y:Y(y)+5,'text-anchor':'end'},String(y));}
+    for(let i=0;i<5;i++){const x=scale==='log'?10**(T(min)+(T(max)-T(min))*i/4):min+(max-min)*i/4;add('text',{x:X(x),y:height-bottom+22,'text-anchor':i===0?'start':i===4?'end':'middle'},num(Number(x.toPrecision(3))));}
+    const detail=element('p','Hover or focus a point to inspect its analysis, size and percentage.','ana-chart-description');
+    for(const s of series){
+      const color=s.role==='calculated_merge'?'var(--text)':curveColor(s),rows=s.psd.map(p=>({x:p.diameter,y:100*(display==='retained'?1-p.passing:p.passing)}));
+      const dash=s.role==='calculated_merge'?'7 4':s.role==='merged'?'3 3':curves.findIndex(c=>c.id===s.id)>=8?'10 4':'';
+      add('polyline',{points:rows.map(p=>`${X(p.x)},${Y(p.y)}`).join(' '),fill:'none',stroke:color,'stroke-width':s.role==='calculated_merge'?3:2,'stroke-dasharray':dash,'pointer-events':'none','data-analysis':s.name});
+      for(const p of rows){const label=`${s.name} (${s.sourceName||'calculated'}): ${num(p.x)} mm, ${num(p.y)}% ${display}`;const dot=add('circle',{cx:X(p.x),cy:Y(p.y),r:4,fill:color,tabindex:0,role:'img','aria-label':label});const title=document.createElementNS(svg.namespaceURI,'title');title.textContent=label;dot.append(title);dot.onmouseenter=()=>detail.textContent=label;dot.onfocus=()=>detail.textContent=label;}
+    }
+    add('text',{x:left,y:15},display==='retained'?'Cumulative retained (%)':'Passing (%)');
+    add('text',{x:left+(width-left-right)/2,y:height-12,'text-anchor':'middle'},'Size (mm) — '+(scale==='log'?'logarithmic':'linear'));
+    parent.append(svg,detail);
+  }
+  function selectedCurves(){return curves.filter(c=>c.selected);}
+  function renderCurveComparison(){
+    $('psdComparisonCard').classList.toggle('hidden',curves.length===0);$('allPSDCharts').replaceChildren();
+    const series=selectedCurves();if(calculatedMerge)series.push(calculatedMerge);
+    if(!series.length){$('allPSDCharts').append(element('p','Select at least one curve in the legend.'));return;}
+    const displays=$('allPSDDisplay').value==='both'?['passing','retained']:[$('allPSDDisplay').value],scales=$('allPSDScale').value==='both'?['linear','log']:[$('allPSDScale').value];
+    if(calculatedMerge)$('allPSDCharts').append(element('p',calculatedMerge.name+' is the dashed neutral curve. This is a weighted mean of reported fractions, not a verified mass-based recombination.','note'));
+    $('allPSDCharts').append(element('p',series.length+' curves. Reported weighting: '+Array.from(new Set(series.map(s=>s.weighting||'unspecified'))).join('; ')+'. Points use source sizes; no interpolation is used to calculate a merge.','small'));
+    for(const display of displays)for(const scale of scales)multiCurvePlot(figure(`${display==='retained'?'Cumulative retained':'Passing'} — all analyses, ${scale==='log'?'logarithmic':'linear'} size`, $('allPSDCharts')),series,display,scale);
+    if(calculatedMerge){const label=element('p',undefined,'small'),swatch=element('span',undefined,'curve-swatch');swatch.style.background='var(--text)';label.append(swatch,document.createTextNode(' '+calculatedMerge.name));$('allPSDCharts').append(label);}
+    table(['Analysis','Role','Source','PSD points'],series.map(s=>[s.name,s.role==='merged'?'Source-provided merge':s.role==='calculated_merge'?'Calculated merge':'Individual analysis',s.sourceName||'Calculated in browser',String(s.psd.length)]),$('allPSDCharts'));
+  }
+  $('allPSDDisplay').onchange=renderCurveComparison;$('allPSDScale').onchange=renderCurveComparison;
+  $('allPSDMergeMethod').onchange=()=>{calculatedMerge=null;renderCurveLegend();renderCurveComparison();};
+  $('allPSDMerge').onclick=()=>{
+    $('allPSDError').classList.add('hidden');
+    try{
+      if(!$('allPSDCompatible').checked)throw new Error('Confirm that the selected individual curves use compatible PSD weighting before calculating a merge.');
+      const individuals=selectedCurves().filter(c=>c.role!=='merged');
+      const weights=individuals.map(c=>$('allPSDMergeMethod').value==='equal'?1:c.weight);
+      calculatedMerge=E.mergePSD(individuals,weights);calculatedMerge.name=$('allPSDMergeMethod').value==='equal'?'Calculated merge — equal-analysis mean':'Calculated merge — custom-weight mean';renderCurveComparison();
+    }catch(err){$('allPSDError').textContent=err.message;$('allPSDError').classList.remove('hidden');}
+  };
+  $('allPSDClearMerge').onclick=()=>{calculatedMerge=null;renderCurveComparison();};
+  $('allPSDExport').onclick=()=>{
+    const series=selectedCurves();if(calculatedMerge)series.push(calculatedMerge);
+    download('compared-psd-curves.csv',csv([['Analysis','Role','Source','Size (mm)','Passing (%)','Cumulative retained (%)','Weighting'],...series.flatMap(s=>s.psd.map(p=>[s.name,s.role,s.sourceName||'Calculated',p.diameter,100*p.passing,100*(1-p.passing),s.weighting||'unspecified']))]),'text/csv');
+  };
+  $('anaDataset').onchange=()=>{activate(packages.find(p=>p.id===$('anaDataset').value));syncAllAnalysisOptions();};
   for(const id of ['anaAnalysis','anaDisplay','anaScale','anaBins','anaBinSpacing','anaCutoff','anaSplit','anaRatios','anaAssumption'])$(id).addEventListener('change',render);
   for(const id of ['anaBins','anaCutoff','anaSplit','anaRatios'])$(id).addEventListener('input',render);
   $('anaUpdate').onclick=render;
@@ -217,7 +305,19 @@
   $('anaRequest').addEventListener('keydown',e=>{if(e.key==='Enter')$('anaRunRequest').click();});
   $('anaExport').onclick=()=>{if(lastResult)download('wipfrag-analysis-results.json',JSON.stringify(lastResult,null,2));else error('Select a valid calculation before exporting.');};
   $('comparisonMetric').onchange=renderComparisons;
-  $('comparisonUnit').onchange=()=>{try{const updated=[];for(const entry of jsonImports){const removedIds=new Set(comparisons.filter(c=>c.parent===entry.id).map(c=>c.id));updated.push(...E.jsonMetrics(entry.value,entry.fileName,$('comparisonUnit').value||null).map((m,i)=>({...m,id:entry.id+'-'+i,parent:entry.id})).filter(c=>removedIds.has(c.id)));}for(let i=comparisons.length-1;i>=0;i--)if(comparisons[i].parent)comparisons.splice(i,1);comparisons.push(...updated);renderComparisons();}catch(err){window.showError($('importError'),err.message);}};
+  $('comparisonUnit').onchange=()=>{try{
+    const updated=[],curveUpdates=[];
+    for(const entry of jsonImports){
+      const removedIds=new Set(comparisons.filter(c=>c.parent===entry.id).map(c=>c.id));
+      const analyses=E.jsonAnalyses(entry.value,entry.fileName,$('comparisonUnit').value||null);
+      updated.push(...analyses.map((m,i)=>({...m,id:entry.id+'-'+i,parent:entry.id})).filter(c=>removedIds.has(c.id)));
+      for(const [i,a] of analyses.entries()){const old=curves.find(c=>c.id===entry.id+'-'+i);if(old&&a.psd.length)curveUpdates.push({...old,psd:a.psd});}
+    }
+    for(let i=comparisons.length-1;i>=0;i--)if(comparisons[i].parent)comparisons.splice(i,1);
+    comparisons.push(...updated);
+    for(const update of curveUpdates)curves.splice(curves.findIndex(c=>c.id===update.id),1,update);
+    calculatedMerge=null;renderComparisons();renderCurveComparison();
+  }catch(err){window.showError($('importError'),err.message);}};
   $('comparisonExport').onclick=()=>download('wipfrag-analysis-comparison.csv',csv([['Analysis',...E.metricKeys.flatMap(k=>[k,k+' unit'])],...comparisons.map(c=>[c.name,...E.metricKeys.flatMap(k=>[c.metrics[k].value,c.metrics[k].unit])])]),'text/csv');
   const oldClear=$('clearBtn').onclick;$('clearBtn').onclick=()=>{clear();oldClear();};
   const oldAnalyze=window.analyze;window.analyze=function(...args){clear();return oldAnalyze(...args);};
