@@ -51,6 +51,8 @@ test('JSON analysis comparison normalizes explicit size units and preserves unkn
  assert.equal(rows[0].metrics.D50.value,20);assert.equal(rows[0].metrics.D50.unit,'mm');assert.equal(rows[1].metrics.D50.value,15);assert.equal(rows[1].metrics.n.value,null);
  const unknown=E.jsonMetrics({D50:20,n:2},'units.json');assert.equal(unknown[0].metrics.D50.unit,null);
  assert.equal(E.jsonMetrics({D50:.02},'units.json','m')[0].metrics.D50.value,20);
+ assert.equal(E.jsonMetrics({D50:16.6,diameter_unit:'mm'},'known-mm.json','m')[0].metrics.D50.value,16.6);
+ assert.equal(E.jsonMetrics({D50:.02,diameter_unit:'m'},'known-m.json','mm')[0].metrics.D50.value,20);
  assert.equal(E.jsonMetrics({D50:{value:.015,unit:'m'},n:{value:3}},'nested.json')[0].metrics.D50.value,15);
  assert.equal(E.number(''),null);assert.equal(E.number('-'),null);
 });
