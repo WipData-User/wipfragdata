@@ -119,7 +119,7 @@
       const tip=document.createElementNS(svg.namespaceURI,'title');tip.textContent=label;mark.append(tip);
       mark.addEventListener('mouseenter',()=>detail.textContent=label);mark.addEventListener('focus',()=>detail.textContent=label);
     }
-    add('text',{x:l,y:14},yLabel);add('text',{x:l+(width-l-r)/2,y:height-10,'text-anchor':'middle'},xLabel);
+    add('text',{x:l,y:14},yLabel);add('text',{x:l+(width-l-r)/2,y:height-10,'text-anchor':'middle'},xLabel.replace('Diameter (mm)','Size (mm)'));
     parent.append(svg,detail);
   }
   function metricBars(parent, rows, unit, title) {
@@ -222,5 +222,18 @@
   const oldClear=$('clearBtn').onclick;$('clearBtn').onclick=()=>{clear();oldClear();};
   const oldAnalyze=window.analyze;window.analyze=function(...args){clear();return oldAnalyze(...args);};
   window.AnaApp={importFiles,clear,get active(){return active;},get comparisonCount(){return comparisons.length;}};
+  async function loadSample(name,button){
+    if(importing)return;
+    const label=button.textContent;button.disabled=true;button.textContent='Loading ANA sample…';
+    try{
+      const response=await fetch('samples/'+name);
+      if(!response.ok)throw new Error('Could not load the ANA sample ('+response.status+'). Please try again.');
+      const bytes=await response.arrayBuffer();
+      await importFiles([new File([bytes],name,{type:'application/zip'})]);
+    }catch(err){window.showError($('importError'),err.message);}
+    finally{button.disabled=false;button.textContent=label;}
+  }
+  $('fullAnaSampleBtn').onclick=()=>loadSample('aggregates-sample-3-full.ana',$('fullAnaSampleBtn'));
+  $('particleAnaSampleBtn').onclick=()=>loadSample('aggregates-sample-3-particles.ana',$('particleAnaSampleBtn'));
   let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(active)render();},150);});
 })();

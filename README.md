@@ -22,6 +22,13 @@ No customer ANA files, images, location metadata or API keys are bundled here.
 
 ## Views
 
+The two built-in ANA sample buttons load the user's actual Sample 3 exports:
+the full PSD-and-particle package and the original particle-only export.
+They represent the same physical sample, not different materials. Public copies
+omit location and PNG metadata while preserving all particle measurements and
+original image pixels. Their member checksums are regenerated accordingly.
+The original supplied ANA files remain unchanged.
+
 - Reported PSD: cumulative passing, cumulative retained, and class retained.
 - Linear, logarithmic, or simultaneous linear/log diameter charts.
 - Count-based diameter and sphericity histograms; equal-width or log-spaced
@@ -101,5 +108,5 @@ formulas, HTML or instructions from uploaded manifests.
 ## Deployment
 
 This remains a buildless GitHub Pages site. Deploy `index.html`, `ana.css`,
-`ana-engine.js`, and `ana-ui.js` together from the repository root. No build,
+`ana-engine.js`, `ana-ui.js`, and the `samples/` directory together from the repository root. No build,
 package installation, server or external chart CDN is required.

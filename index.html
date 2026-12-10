@@ -112,10 +112,11 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
     </div>
     <input type="file" id="fileInput" accept=".ana,.zip,.json,.csv,.xml,.png,application/json,application/zip" multiple class="hidden">
     <div class="row" style="margin-top:12px">
-      <button class="btn btn-primary btn-sm" id="wipfragSampleBtn">Try sample WipFrag data</button>
-      <button class="btn btn-secondary btn-sm" id="sampleBtn">Try sample customer data</button>
+      <button class="btn btn-primary btn-sm" id="fullAnaSampleBtn">Load Sample 3 — full ANA</button>
+      <button class="btn btn-secondary btn-sm" id="particleAnaSampleBtn">Load Sample 3 — particle export</button>
       <button class="btn btn-secondary btn-sm" id="clearBtn">Clear</button>
       <span class="small" id="fileMeta">No file loaded yet</span>
+      <span class="small">Both samples are exports of the same aggregate analysis. Location metadata is omitted.</span>
     </div>
     <details class="paste-details">
       <summary>Or paste JSON text instead</summary>
@@ -588,22 +589,6 @@ dz.addEventListener('drop',function(e){if(e.dataTransfer.files.length)window.Ana
 fi.addEventListener('change',function(){if(fi.files.length)window.AnaApp.importFiles(Array.from(fi.files))});
 function readFile(f){var r=new FileReader();r.onload=function(){analyze(String(r.result),f.name,f.size)};r.onerror=function(){showError($('importError'),'Could not read that file. Please try again.')};r.readAsText(f)}
 $('pasteBtn').onclick=function(){var t=$('pasteBox').value.trim();if(!t){showError($('importError'),'Paste some JSON first.');return}analyze(t,'pasted.json',new Blob([t]).size)};
-$('wipfragSampleBtn').onclick=function(){
-  var sizes=[10,25,50,100,200,300,500,750,1000,1250];
-  function dist(base){return sizes.map(function(s,i){return {size_mm:s,percent_passing:Math.min(100,Math.round(base[i]*10)/10)}})}
-  var sample=[
-    {"blast_id":"BL-2026-041","date":"2026-11-28","pit":"North Pit","bench":"Bench 12","rock_type":"Granite","images_analyzed":14,"mean_size_mm":268.4,"top_size_mm":1240,"size_distribution":dist([4.1,11.8,23.5,41.2,58.6,68.9,81.3,90.2,96.4,100])},
-    {"blast_id":"BL-2026-042","date":"2026-12-01","pit":"North Pit","bench":"Bench 12","rock_type":"Granite","images_analyzed":12,"mean_size_mm":301.7,"top_size_mm":1380,"size_distribution":dist([3.2,9.6,19.8,36.4,53.1,64.2,77.5,87.1,94.3,100])},
-    {"blast_id":"BL-2026-043","date":"2026-12-03","pit":"North Pit","bench":"Bench 13","rock_type":"Diorite","images_analyzed":15,"mean_size_mm":231.9,"top_size_mm":1110,"size_distribution":dist([5.6,15.2,29.4,47.8,64.7,74.6,85.9,93.4,97.8,100])},
-    {"blast_id":"BL-2026-044","date":"2026-12-05","pit":"South Pit","bench":"Bench 08","rock_type":"Granite","images_analyzed":11,"mean_size_mm":289.3,"top_size_mm":1295,"size_distribution":dist([3.8,10.9,21.7,39.3,56.2,67.1,79.8,89.0,95.6,100])},
-    {"blast_id":"BL-2026-045","date":"2026-12-08","pit":"South Pit","bench":"Bench 08","rock_type":"Schist","images_analyzed":13,"mean_size_mm":198.5,"top_size_mm":980,"size_distribution":dist([7.3,19.6,35.1,54.6,70.8,79.9,89.7,95.8,98.9,100])}
-  ];
-  analyze(JSON.stringify(sample,null,2),'wipfrag-sample-export.json',JSON.stringify(sample).length);
-};
-$('sampleBtn').onclick=function(){
-  var sample=[{"id":1,"name":"Adaeze Okafor","email":"adaeze@example.com","city":"Toronto","country":"Canada","plan":"Premium","age":34,"total_spent":1240.50,"orders":8,"joined":"2024-03-12"},{"id":2,"name":"Liam Smith","email":"liam@example.com","city":"North Bay","country":"Canada","plan":"Basic","age":28,"total_spent":210,"orders":2,"joined":"2025-01-08"},{"id":3,"name":"Fatima Bello","email":"fatima@example.com","city":"Lagos","country":"Nigeria","plan":"Premium","age":41,"total_spent":2890,"orders":14,"joined":"2023-11-20"},{"id":4,"name":"Chen Wei","email":"","city":"Vancouver","country":"Canada","plan":"Standard","age":31,"total_spent":560.75,"orders":4,"joined":"2024-07-19"},{"id":5,"name":"Mojisola Adeyemi","email":"mojisola@example.com","city":"Toronto","country":"Canada","plan":"Premium","age":29,"total_spent":1750,"orders":9,"joined":"2024-05-02"},{"id":6,"name":"Noah Johnson","email":"noah@example.com","city":"Ottawa","country":"Canada","plan":"Basic","age":52,"total_spent":95,"orders":1,"joined":"2025-06-14"}];
-  analyze(JSON.stringify(sample,null,2),'sample-customers.json',JSON.stringify(sample).length);
-};
 $('clearBtn').onclick=function(){state.records=[];state.fields=[];state.raw=null;state.curve=null;state.frag=null;$('results').classList.add('hidden');$('fileMeta').textContent='No file loaded yet';fi.value='';$('pasteBox').value='';updateAiMeta()};
 $('searchBox').addEventListener('input',function(){state.page=0;applyFilter()});
 $('histField').addEventListener('change',renderHist);
