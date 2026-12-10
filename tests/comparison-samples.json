@@ -1,0 +1,4 @@
+[
+  {"sample_name":"Aggregate A","diameter_unit":"mm","D20":11.3,"D50":16.6,"D80":21.3,"D95":26.6,"Xmax":28.5,"n":3.9,"Sphericity":0.76},
+  {"sample_name":"Aggregate B","diameter_unit":"mm","D20":9.8,"D50":14.2,"D80":19.5,"D95":24.1,"Xmax":27.2,"n":3.6,"Sphericity":0.71}
+]
