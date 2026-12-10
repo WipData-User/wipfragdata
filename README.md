@@ -21,7 +21,7 @@ produce errors or unavailable controls rather than executed formulas.
 
 All new analysis functions run locally without an API key. The retained legacy
 AI panel is only used for generic JSON; no provider calls occur in ANA analysis.
-No customer ANA files, images, location metadata or API keys are bundled here.
+The two provided Sample 3 exports are bundled as public samples with location metadata removed. No API keys are bundled.
 
 ## Views
 
