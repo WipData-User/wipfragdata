@@ -1,0 +1,20 @@
+.analysis-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:0 16px;margin-bottom:16px}
+.request-row{display:flex;gap:10px}.request-row input{flex:1;min-width:0}
+.manifest-active #results{display:none!important}
+.manifest-active #aiCard{display:none}
+#anaView{margin-top:20px}#anaView figure{margin:20px 0}#anaView figcaption{font-weight:700;margin:0 0 8px}
+.ana-chart{display:block;width:100%;overflow:visible}.ana-chart text{font:14px system-ui,sans-serif;fill:var(--text)}
+.ana-chart .ana-axis{stroke:var(--line);stroke-width:1}.ana-chart .ana-mark{fill:var(--accent)}
+.ana-chart .ana-line{stroke:var(--accent);stroke-width:2;fill:none}
+.ana-chart circle:focus,.ana-chart rect:focus{outline:2px solid var(--blue)}
+.ana-statline{margin:10px 0;color:var(--muted)}.ana-image{display:block;max-width:100%;height:auto}
+.assumption-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin:12px 0}
+.check-label{display:flex;align-items:center;gap:10px;margin:0}.check-label input{width:auto;min-height:auto}
+#anaWarnings{margin-top:12px}.analysis-controls [hidden], [data-for][hidden]{display:none!important}
+#comparisonChart{margin:20px 0}.comparison-remove{min-height:36px;padding:6px 10px}
+.ana-result-table{overflow:auto;margin:16px 0}.ana-result-table th{font-size:14px;letter-spacing:0;text-transform:none}
+.ana-result-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+#comparisonBody td{font-variant-numeric:tabular-nums}
+.ana-chart-description{font-size:14px;color:var(--muted)}
+@media(max-width:520px){.request-row{flex-direction:column}.hero h1{font-size:32px}.card{padding:16px}.analysis-controls{grid-template-columns:1fr}.ana-chart text{font-size:14px}}
+@media(prefers-color-scheme:dark){.btn-primary{color:#082321}.drop.drag{background:var(--card2)}a{color:#79b4ff}}

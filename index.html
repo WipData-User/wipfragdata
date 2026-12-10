@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
-<title>WipFragdata — WipFrag JSON Visualizer &amp; Report Evaluator</title>
+<title>WipFragdata — Manifest-driven ANA Analysis</title>
+<link rel="stylesheet" href="ana.css">
 <style>
 :root{
   --bg:#f6f7fb; --card:#ffffff; --card2:#eef1f8; --text:#101828; --muted:#667085; --line:#e2e6ef;
@@ -94,22 +95,22 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
   <div class="hero">
     <div class="badge">✦ 100% FREE &nbsp;•&nbsp; NO SIGN-UP &nbsp;•&nbsp; WORKS IN YOUR BROWSER</div>
     <div class="brand-name">WipFragdata</div>
-    <h1>Visualize your <span>WipFrag</span> data. Evaluate the report.</h1>
-    <p>Import the <span class="kbd">.json</span> file you exported from WipFrag and instantly see your fragmentation results as charts — the size distribution (PSD) curve with P20 / P50 / P80 values, fines and oversize, field statistics, and a full report evaluation that flags missing data, duplicates, and outliers. No file is uploaded to a server — everything stays on your device. Any other JSON file works too.</p>
+    <h1>Your analysis. <span>More ways to see it.</span></h1>
+    <p>Open a manifest-enabled ANA or ZIP to plot PSD, compare particle shape, and estimate elongation. Add JSON summaries from multiple analyses to compare D-values, Xmax, n and sphericity. Charts and calculations run on your device, without an AI account.</p>
   </div>
 
   <!-- IMPORT -->
   <section class="card" id="importCard">
-    <h2>1. Import your WipFrag JSON file</h2>
-    <p class="sub">In WipFrag, export your analysis results as JSON, then bring the file here. Drag &amp; drop, browse, paste JSON, or try the WipFrag sample to see how it works.</p>
+    <h2>Import your analyses</h2>
+    <p class="sub">Choose manifest-enabled .ana / .zip packages, multiple JSON summaries, or an extracted manifest and its source files together. Additional imports are added to your comparison.</p>
     <div style="height:14px"></div>
-    <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Upload JSON file">
-      <strong>📂 Drop your WipFrag .json file here</strong>
-      <span class="sub">or tap to browse — e.g. wipfrag-results.json, blast-report.json</span>
+    <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose analysis files">
+      <strong>Drop ANA, ZIP or JSON analyses here</strong>
+      <span class="sub">Choose one or several files. Data stays in this browser.</span>
       <div style="height:12px"></div>
       <span class="btn btn-primary btn-sm">Choose file</span>
     </div>
-    <input type="file" id="fileInput" accept=".json,application/json" class="hidden">
+    <input type="file" id="fileInput" accept=".ana,.zip,.json,.csv,.xml,.png,application/json,application/zip" multiple class="hidden">
     <div class="row" style="margin-top:12px">
       <button class="btn btn-primary btn-sm" id="wipfragSampleBtn">Try sample WipFrag data</button>
       <button class="btn btn-secondary btn-sm" id="sampleBtn">Try sample customer data</button>
@@ -123,6 +124,41 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
       <button class="btn btn-primary btn-sm" id="pasteBtn">Analyze pasted JSON</button>
     </details>
     <div id="importError" class="hidden" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card hidden" id="anaWorkspace" aria-labelledby="anaTitle">
+    <div class="row" style="justify-content:space-between"><div><h2 id="anaTitle">Analysis workspace</h2><p class="sub" id="anaMeta"></p></div><button class="btn btn-secondary" id="anaExport">Download analysis results</button></div>
+    <label for="anaDataset">Loaded package</label><select id="anaDataset"></select>
+    <div class="stats" id="anaStats"></div>
+    <div id="anaWarnings" class="small" role="status"></div>
+    <label for="anaRequest">Describe the view you want</label>
+    <div class="request-row"><input id="anaRequest" placeholder="Plot PSD as retained on both linear and log scales"><button class="btn btn-primary" id="anaRunRequest">Draw view</button></div>
+    <p class="small">Recognizes PSD, class retained, diameter, sphericity, comparison, elongation and image requests. The controls below set the exact calculation.</p>
+    <div class="analysis-controls">
+      <div><label for="anaAnalysis">Analysis</label><select id="anaAnalysis"></select></div>
+      <div data-for="psd"><label for="anaDisplay">PSD display</label><select id="anaDisplay"><option value="passing">Cumulative passing</option><option value="retained">Cumulative retained</option><option value="class_retained">Class retained</option></select></div>
+      <div data-for="psd diameter scatter"><label for="anaScale">Diameter axis</label><select id="anaScale"><option value="linear">Linear</option><option value="log">Logarithmic</option><option value="both">Both scales</option></select></div>
+      <div data-for="diameter sphericity"><label for="anaBins">Histogram bins</label><input id="anaBins" type="number" value="20" min="2" max="100"></div>
+      <div data-for="diameter"><label for="anaBinSpacing">Bin spacing</label><select id="anaBinSpacing"><option value="linear">Equal width</option><option value="log">Logarithmic</option></select></div>
+      <div data-for="diameter sphericity scatter compare elongation"><label for="anaCutoff">Minimum equivalent diameter (mm)</label><input id="anaCutoff" type="number" min="0" step="any" placeholder="All particles"></div>
+      <div data-for="compare"><label for="anaSplit">Compare below / at or above (mm)</label><input id="anaSplit" type="number" min="0" step="any" value="9.5"></div>
+      <div data-for="elongation"><label for="anaRatios">Ratio thresholds</label><input id="anaRatios" value="1, 2, 3, 4, 5"></div>
+    </div>
+    <div data-for="elongation" class="assumption-row"><label class="check-label"><input type="checkbox" id="anaAssumption"> Use the manifest's plan-view axes and width/length interpretation</label><button class="btn btn-secondary btn-sm" id="anaRecipe">Apply saved 9.5 mm recipe</button></div>
+    <button class="btn btn-primary btn-sm" id="anaUpdate">Update charts</button>
+    <div id="anaError" class="hidden error" role="alert"></div>
+    <div id="anaView" aria-live="polite"></div>
+    <details><summary>Measurement definitions and limitations</summary><div id="anaDefinitions" class="small"></div></details>
+  </section>
+
+  <section class="card hidden" id="comparisonCard" aria-labelledby="comparisonTitle">
+    <h2 id="comparisonTitle">Compare analyses</h2>
+    <p class="sub">Reported summary values, kept separate from count-based particle statistics. Missing metrics remain blank. Choose a single metric for a meaningful shared axis.</p>
+    <div class="analysis-controls"><div><label for="comparisonMetric">Metric to compare</label><select id="comparisonMetric"></select></div><div><label for="comparisonUnit">Unspecified JSON diameter units</label><select id="comparisonUnit"><option value="">Unknown — do not combine sizes</option><option value="mm">Millimetres</option><option value="m">Metres (convert to mm)</option></select></div></div>
+    <div id="comparisonChart"></div>
+    <div class="tablewrap"><table><caption class="small">Imported analysis summaries</caption><thead id="comparisonHead"></thead><tbody id="comparisonBody"></tbody></table></div>
+    <p class="small">Xmax is the reported Xmax parameter, not automatically the maximum detected particle diameter. Cross-sample sphericity comparisons require matching definitions and weighting.</p>
+    <button class="btn btn-secondary btn-sm" id="comparisonExport">Download comparison CSV</button>
   </section>
 
   <!-- RESULTS -->
@@ -548,8 +584,8 @@ dz.addEventListener('click',function(){fi.click()});
 dz.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}});
 ['dragover','dragenter'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add('drag')})});
 ['dragleave','drop'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove('drag')})});
-dz.addEventListener('drop',function(e){var f=e.dataTransfer.files[0];if(f)readFile(f)});
-fi.addEventListener('change',function(){if(fi.files[0])readFile(fi.files[0])});
+dz.addEventListener('drop',function(e){if(e.dataTransfer.files.length)window.AnaApp.importFiles(Array.from(e.dataTransfer.files))});
+fi.addEventListener('change',function(){if(fi.files.length)window.AnaApp.importFiles(Array.from(fi.files))});
 function readFile(f){var r=new FileReader();r.onload=function(){analyze(String(r.result),f.name,f.size)};r.onerror=function(){showError($('importError'),'Could not read that file. Please try again.')};r.readAsText(f)}
 $('pasteBtn').onclick=function(){var t=$('pasteBox').value.trim();if(!t){showError($('importError'),'Paste some JSON first.');return}analyze(t,'pasted.json',new Blob([t]).size)};
 $('wipfragSampleBtn').onclick=function(){
@@ -681,5 +717,7 @@ async function callGemini(key,prompt){
 }
 setProvider('openai');
 </script>
+<script src="ana-engine.js"></script>
+<script src="ana-ui.js"></script>
 </body>
 </html>

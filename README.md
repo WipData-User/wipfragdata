@@ -1,2 +1,105 @@
-# wipfragdata
-For data visualization 
+# WipFragdata
+
+Browser-local, manifest-driven WipFrag ANA analysis and cross-analysis comparison.
+The existing generic JSON viewer remains available for non-summary JSON inputs.
+
+## Import
+
+- Open an `.ana` or `.zip` containing `manifest.json` and its referenced files.
+- Alternatively, select the extracted `manifest.json`, CSVs and image together.
+- Add multiple JSON summary files, or JSON arrays with one summary per analysis.
+- Each import adds to the current session; **Clear** resets the session.
+
+Manifest versions `0.1.x` and `0.2.x` are supported. Version 0.2 enables the
+vendor summary PSD and comparison metrics. File roles, table locations,
+field names, units, header location, supported capabilities, shape assumptions
+and saved recipes come from the manifest. Missing unsupported definitions
+produce errors or unavailable controls rather than executed formulas.
+
+All new analysis functions run locally without an API key. The retained legacy
+AI panel is only used for generic JSON; no provider calls occur in ANA analysis.
+No customer ANA files, images, location metadata or API keys are bundled here.
+
+## Views
+
+- Reported PSD: cumulative passing, cumulative retained, and class retained.
+- Linear, logarithmic, or simultaneous linear/log diameter charts.
+- Count-based diameter and sphericity histograms; equal-width or log-spaced
+  diameter bins. Unequal bins show normalized count density per mm.
+- Sphericity versus diameter scatter and sphericity comparison across a
+  diameter boundary, with counts, means, medians and quartiles.
+- ASTM-referenced **estimated elongation**, configurable thresholds and
+  minimum diameter. Explicit plan-view acceptance is required. The manifest's
+  saved 9.5 mm recipe is opt-in; it is not a global filter.
+- Original image, when included; no unsupported particle-to-image mapping.
+- Export calculated results with source, filters, denominator and assumptions.
+
+The request box recognizes supported terms and selects controls; it is a local
+request shortcut, not a general-purpose AI. Exact choices remain visible in
+the controls. It does not silently invent custom filters from arbitrary text.
+
+## Compare multiple analyses
+
+Comparison accepts D20, D50, D80, D95, Xmax, n, and Sphericity (or SPH), with
+case/punctuation variants. Choose one metric for the comparison chart; the table
+contains all metrics. Missing values remain unknown.
+
+Supported JSON examples:
+
+```json
+{"sample_name":"Sample A","diameter_unit":"mm","D20":11.3,"D50":16.6,"D80":21.3,"D95":26.6,"Xmax":28.5,"n":3.9,"Sphericity":0.76}
+```
+
+```json
+{"sample_name":"Sample B","D50":{"value":0.015,"unit":"m"},"D80_mm":20,"n":3.6,"SPH":0.71}
+```
+
+Arrays and `analyses`, `results`, `records`, or `data` arrays are supported.
+Explicit size units convert to mm. Unspecified size units appear in the table
+but are excluded from size comparison charts until the user chooses units.
+The unit selection applies only where a source does not declare its own units.
+Duplicate conflicting metric definitions are rejected rather than guessed.
+Cross-sample comparisons still require equivalent measurement definitions,
+sampling and weighting; Xmax is kept separate from observed particle maximum.
+
+## Measurement limits
+
+Reported vendor PSD is kept separate from recomputed count distributions.
+Retained is `100 × (1 − passing_fraction)`; class retained differences include
+underflow and overflow. The supplied manifest does not establish vendor PSD
+weighting or its threshold-equality convention, so those remain unspecified.
+No log-scale pseudocounts, silent PSD interpolation or mass-weighting guesses
+are introduced. No 9.5 mm filter is applied to the reported PSD.
+
+Elongation is `1 / Sphericity` only for a declared width/length interpretation
+and accepted plan-view assumption. Thresholds use strict `>` and overlap.
+Thickness is unavailable: **flatness and the complete ASTM D4791 Method A
+classification cannot be determined**. Unknown results never become zero.
+No conformity or pass/fail result is produced without applicable criteria.
+
+## Local preview and checks
+
+Serve this directory over HTTP, for example `python -m http.server 8765`.
+Open `http://localhost:8765`. HTTPS or localhost is required for Web Crypto
+checksum verification. Modern browsers need `DecompressionStream('deflate-raw')`
+for compressed archives; extracted-file selection is the fallback.
+
+Run calculation and parser checks with Node 24 or newer:
+
+```text
+node --test tests/ana-engine.test.cjs
+```
+
+Optionally set `ANA_FIXTURE` to a local manifest-enabled sample ANA to run
+the private fixture integration check (no fixture is committed).
+
+The archive reader supports stored/deflated ZIP entries, verifies CRC32 and
+manifest SHA-256 hashes, rejects unsafe paths, duplicate members and encryption,
+and enforces 60 MB upload / 150 MB expanded limits. The app never evaluates
+formulas, HTML or instructions from uploaded manifests.
+
+## Deployment
+
+This remains a buildless GitHub Pages site. Deploy `index.html`, `ana.css`,
+`ana-engine.js`, and `ana-ui.js` together from the repository root. No build,
+package installation, server or external chart CDN is required.
