@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
-<title>WipFragdata — Free Customer Data Analyzer</title>
+<title>WipFragdata — WipFrag JSON Visualizer &amp; Report Evaluator</title>
 <style>
 :root{
   --bg:#f6f7fb; --card:#ffffff; --card2:#eef1f8; --text:#101828; --muted:#667085; --line:#e2e6ef;
@@ -73,6 +73,18 @@ label{font-weight:700;font-size:14px;display:block;margin:14px 0 6px}
 .answer{white-space:pre-wrap;background:var(--card2);border-radius:14px;padding:16px;font-size:15px;line-height:1.6;min-height:80px}
 .paste-details{margin-top:12px}
 summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
+.chart{width:100%;height:auto;display:block;background:var(--card2);border-radius:14px}
+.chart text{fill:var(--muted);font-size:11px;font-family:inherit}
+.chart .axis{stroke:var(--line);stroke-width:1}
+.chart .grid{stroke:var(--line);stroke-width:1;opacity:.55}
+.chart .curve{fill:none;stroke:var(--accent);stroke-width:2.5}
+.chart .pt{fill:var(--accent)}
+.chart .meanline{stroke:var(--amber);stroke-width:2;stroke-dasharray:5 4}
+.chart .histbar{fill:var(--accent)}
+.checkrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.checkrow:last-child{border-bottom:0}
+.dot{flex:0 0 auto;width:22px;height:22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;margin-top:1px}
+.dot.ok{background:var(--green)}.dot.warn{background:var(--amber)}.dot.bad{background:var(--red)}
 .small{font-size:13px;color:var(--muted)}
 .kbd{font-family:ui-monospace,monospace;font-size:12px;background:var(--card2);padding:2px 6px;border-radius:6px}
 </style>
@@ -82,23 +94,24 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
   <div class="hero">
     <div class="badge">✦ 100% FREE &nbsp;•&nbsp; NO SIGN-UP &nbsp;•&nbsp; WORKS IN YOUR BROWSER</div>
     <div class="brand-name">WipFragdata</div>
-    <h1>Analyze customer<br><span>JSON files</span> in seconds.</h1>
-    <p>Import a <span class="kbd">.json</span> file and instantly see how many customers you have, what fields are inside, what is missing, and what the data is telling you. No file is uploaded to a server — everything stays on your device.</p>
+    <h1>Visualize your <span>WipFrag</span> data. Evaluate the report.</h1>
+    <p>Import the <span class="kbd">.json</span> file you exported from WipFrag and instantly see your fragmentation results as charts — the size distribution (PSD) curve with P20 / P50 / P80 values, fines and oversize, field statistics, and a full report evaluation that flags missing data, duplicates, and outliers. No file is uploaded to a server — everything stays on your device. Any other JSON file works too.</p>
   </div>
 
   <!-- IMPORT -->
   <section class="card" id="importCard">
-    <h2>1. Import your file</h2>
-    <p class="sub">Drag &amp; drop, browse, paste JSON, or try the sample to see how it works.</p>
+    <h2>1. Import your WipFrag JSON file</h2>
+    <p class="sub">In WipFrag, export your analysis results as JSON, then bring the file here. Drag &amp; drop, browse, paste JSON, or try the WipFrag sample to see how it works.</p>
     <div style="height:14px"></div>
     <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Upload JSON file">
-      <strong>📂 Drop your .json file here</strong>
-      <span class="sub">or tap to browse — e.g. customers.json, orders.json, users.json</span>
+      <strong>📂 Drop your WipFrag .json file here</strong>
+      <span class="sub">or tap to browse — e.g. wipfrag-results.json, blast-report.json</span>
       <div style="height:12px"></div>
       <span class="btn btn-primary btn-sm">Choose file</span>
     </div>
     <input type="file" id="fileInput" accept=".json,application/json" class="hidden">
     <div class="row" style="margin-top:12px">
+      <button class="btn btn-primary btn-sm" id="wipfragSampleBtn">Try sample WipFrag data</button>
       <button class="btn btn-secondary btn-sm" id="sampleBtn">Try sample customer data</button>
       <button class="btn btn-secondary btn-sm" id="clearBtn">Clear</button>
       <span class="small" id="fileMeta">No file loaded yet</span>
@@ -134,6 +147,46 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
       <div id="bars"></div>
     </section>
 
+    <section class="card" id="fragCard">
+      <h2>Fragmentation size distribution (PSD)</h2>
+      <p class="sub" id="fragSub">Detected from your size / percent-passing data.</p>
+      <div id="fragBody">
+        <div style="height:12px"></div>
+        <div id="psdChart"></div>
+        <div class="stats" id="fragStats"></div>
+        <p class="small" id="fragNote" style="margin-top:10px"></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Visualize your data</h2>
+      <p class="sub">Pick any field and see it as a chart — a histogram for numbers, top values for text fields.</p>
+      <label for="histField">Number field — distribution histogram</label>
+      <select id="histField"></select>
+      <div style="height:10px"></div>
+      <div id="histChart"></div>
+      <p class="small" id="histStats"></p>
+      <label for="catField">Text field — most common values</label>
+      <select id="catField"></select>
+      <div style="height:10px"></div>
+      <div id="catBars"></div>
+    </section>
+
+    <section class="card">
+      <h2>Report evaluation</h2>
+      <p class="sub">An extensive check of this report: completeness, duplicates, outliers, consistency, and per-field statistics.</p>
+      <div class="stats">
+        <div class="stat"><b id="evalScore">—</b><span>Data quality score</span></div>
+        <div class="stat"><b id="evalDupes">0</b><span>Duplicate records</span></div>
+        <div class="stat"><b id="evalOutliers">0</b><span>Outlier values</span></div>
+        <div class="stat"><b id="evalIssues">0</b><span>Checks to review</span></div>
+      </div>
+      <h3>Checks</h3>
+      <div id="evalChecks"></div>
+      <h3>Number field statistics</h3>
+      <div class="tablewrap"><table><thead><tr><th>Field</th><th>Count</th><th>Min</th><th>Q1</th><th>Median</th><th>Mean</th><th>Q3</th><th>Max</th><th>Std dev</th><th>Outliers</th></tr></thead><tbody id="numStatsBody"></tbody></table></div>
+    </section>
+
     <section class="card">
       <h2>Field summary</h2>
       <p class="sub">Every field in your file, its type, how often it appears, and examples.</p>
@@ -142,7 +195,7 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
     </section>
 
     <section class="card">
-      <h2>Preview your customers</h2>
+      <h2>Preview your records</h2>
       <p class="sub">Search and browse the actual records.</p>
       <div style="height:10px"></div>
       <input id="searchBox" type="search" placeholder="Search name, email, city, anything…">
@@ -158,7 +211,7 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
   <!-- AI -->
   <section class="card" id="aiCard">
     <h2>AI Analysis — use your own AI account</h2>
-    <p class="sub">Want deeper answers? Connect your own OpenAI, Claude, or Gemini account and ask questions about the data you imported. This tool is free — the AI usage is billed to <b>your</b> AI account, not to us.</p>
+    <p class="sub">Want deeper answers? Connect your own OpenAI, Claude, or Gemini account and ask questions about the WipFrag data you imported — how the blast fragmented, whether the report looks right, what to change next time. This tool is free — the AI usage is billed to <b>your</b> AI account, not to us.</p>
 
     <div class="note" style="margin-top:14px"><b>🔒 Your key stays private.</b> Your API key is saved only in this browser on this device (localStorage). It is never sent to us or any other server — your browser talks directly to the AI provider you choose. You can disconnect and delete it at any time below.</div>
 
@@ -184,6 +237,7 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
     <h3 style="margin-top:0">Ask about your imported data</h3>
     <p class="sub">First import a JSON file above, connect your AI above, then pick a quick action or write your own question.</p>
     <div class="row" style="margin-top:12px">
+      <button class="btn btn-secondary btn-sm preset" data-q="Evaluate this WipFrag fragmentation report like an experienced blasting engineer. Using the P-values, fines percentage, oversize, mean size and field statistics provided: Is the fragmentation good, average, or poor for digging and crushing? Is the size distribution uniform or widely spread? Does anything in the data look wrong, inconsistent, or worth double-checking? Finish with clear, practical recommendations for the next blast.">Evaluate this blast report</button>
       <button class="btn btn-secondary btn-sm preset" data-q="Summarize this customer data in plain, simple words. How many customers are there, what information do we have about them, and what stands out most?">Summarize this data</button>
       <button class="btn btn-secondary btn-sm preset" data-q="Find patterns and insights in this customer data. Look for common cities, countries, plans, age groups, spending patterns, or anything interesting a business owner should know.">Find patterns &amp; insights</button>
       <button class="btn btn-secondary btn-sm preset" data-q="Check the data quality of this customer data. Which fields are missing often, what looks incomplete, duplicated, inconsistent, or wrong? Give a clear list of problems and how to fix them.">Check data quality</button>
@@ -199,7 +253,7 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
     <div class="answer" id="answerBox">No answer yet. Import a file, connect your AI, and ask a question — the answer will appear here.</div>
   </section>
 
-  <p class="small" style="text-align:center;margin-top:20px">WipFragdata runs 100% in your browser. Your customer file never leaves your device unless you choose to send a summary + sample to your own AI provider above.</p>
+  <p class="small" style="text-align:center;margin-top:20px">WipFragdata runs 100% in your browser. Your WipFrag file never leaves your device unless you choose to send a summary + sample to your own AI provider above.</p>
 </div>
 
 <script>
@@ -247,8 +301,20 @@ function computeFields(){
     });
     totalCells+=state.records.length; missingCells+=(state.records.length-present);
     var detail=examples.join(', ')||'—';
-    if(nums.length){var sum=nums.reduce(function(a,b){return a+b},0);detail='Min '+Math.min.apply(null,nums)+' • Max '+Math.max.apply(null,nums)+' • Avg '+(sum/nums.length).toFixed(2)+' • e.g. '+examples.join(', ')}
-    map[k]={name:k,present:present,pct:state.records.length?Math.round(present/state.records.length*100):0,unique:Object.keys(uniq).length,types:Object.keys(types),detail:detail,examples:examples,nums:nums};
+    var stats=null;
+    if(nums.length){
+      var sum=nums.reduce(function(a,b){return a+b},0);var mean=sum/nums.length;
+      detail='Min '+Math.min.apply(null,nums)+' • Max '+Math.max.apply(null,nums)+' • Avg '+mean.toFixed(2)+' • e.g. '+examples.join(', ');
+      var sorted=nums.slice().sort(function(a,b){return a-b});
+      function quantile(q){if(!sorted.length)return 0;var pos=(sorted.length-1)*q;var base=Math.floor(pos);var rest=pos-base;return sorted[base+1]!==undefined?sorted[base]+rest*(sorted[base+1]-sorted[base]):sorted[base]}
+      var variance=nums.reduce(function(a,b){return a+(b-mean)*(b-mean)},0)/nums.length;
+      var q1=quantile(0.25),q3=quantile(0.75),iqr=q3-q1,lo=q1-1.5*iqr,hi=q3+1.5*iqr,outliers=0;
+      nums.forEach(function(v){if(v<lo||v>hi)outliers++});
+      stats={count:nums.length,min:sorted[0],max:sorted[sorted.length-1],mean:mean,median:quantile(0.5),q1:q1,q3:q3,std:Math.sqrt(variance),outliers:outliers};
+    }
+    var counts={}; state.records.forEach(function(r){var v=r[k];if(v!==null&&typeof v!=='undefined'&&v!==''&&typeof v!=='object'){var s=String(v);counts[s]=(counts[s]||0)+1}});
+    var topValues=Object.keys(counts).map(function(s){return {value:s,count:counts[s]}}).sort(function(a,b){return b.count-a.count}).slice(0,8);
+    map[k]={name:k,present:present,pct:state.records.length?Math.round(present/state.records.length*100):0,unique:Object.keys(uniq).length,types:Object.keys(types),detail:detail,examples:examples,nums:nums,stats:stats,topValues:topValues};
   });
   state.fields=keys.map(function(k){return map[k]});
   state.missingPct=state.records.length&&keys.length?Math.round(missingCells/(state.records.length*keys.length)*100):0;
@@ -263,6 +329,7 @@ function renderAll(){
   $('typeChips').innerHTML=Object.keys(typeCounts).map(function(t){return '<span class="chip">'+t+': '+typeCounts[t]+' field(s)</span>'}).join('')||'<span class="sub">No fields</span>';
   $('bars').innerHTML=state.fields.map(function(f){return '<div class="bar-row"><span>'+escapeHtml(f.name)+'</span><div class="bar"><i style="width:'+f.pct+'%"></i></div><b>'+f.pct+'%</b></div>'}).join('');
   $('fieldBody').innerHTML=state.fields.map(function(f){return '<tr><td><b>'+escapeHtml(f.name)+'</b></td><td>'+f.types.join(', ')+'</td><td>'+f.present+' / '+state.records.length+' ('+f.pct+'%)</td><td>'+f.unique+'</td><td>'+escapeHtml(f.detail)+'</td></tr>'}).join('');
+  renderViz(); renderEvaluation();
   applyFilter();
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -281,6 +348,200 @@ function renderTable(){
   $('pageInfo').textContent='Showing '+(state.filtered.length?start+1:0)+'–'+Math.min(start+state.pageSize,state.filtered.length)+' of '+state.filtered.length+' records • Page '+(state.page+1)+' of '+totalPages;
   $('prevBtn').disabled=state.page<=0; $('nextBtn').disabled=state.page>=totalPages-1;
 }
+// --- WipFrag fragmentation: PSD detection, charts, evaluation ---
+function fmtNum(v){return v===null||typeof v==='undefined'||isNaN(v)?'—':(Math.round(v*100)/100).toLocaleString()}
+function sizeKeyOf(o){if(!o||typeof o!=='object')return null;var ks=Object.keys(o);for(var i=0;i<ks.length;i++){if(/size|sieve|mesh|mm|diameter/i.test(ks[i])&&typeof o[ks[i]]==='number')return ks[i]}return null}
+function passKeyOf(o){if(!o||typeof o!=='object')return null;var ks=Object.keys(o);for(var i=0;i<ks.length;i++){if(/pass|cumul|percent|pct|%/i.test(ks[i])&&typeof o[ks[i]]==='number')return ks[i]}return null}
+function validCurve(pts){
+  if(!pts||pts.length<3)return null;
+  var seen={},out=[];
+  pts.forEach(function(p){if(p&&isFinite(p.size)&&isFinite(p.passing)&&p.size>0&&p.passing>=0&&p.passing<=100){var k=String(p.size);if(!seen[k]){seen[k]=1;out.push(p)}}});
+  out.sort(function(a,b){return a.size-b.size});
+  if(out.length<3)return null;
+  var mono=true;for(var i=1;i<out.length;i++){if(out[i].passing<out[i-1].passing-0.001)mono=false}
+  if(!mono)return null;
+  if(out[out.length-1].passing<50)return null;
+  return out;
+}
+function detectCurve(){
+  var candidates=[];
+  function fromNested(rec){
+    if(!rec||typeof rec!=='object')return null;
+    var keys=Object.keys(rec);
+    for(var i=0;i<keys.length;i++){
+      var v=rec[keys[i]];
+      if(Array.isArray(v)&&v.length>=3&&v[0]&&typeof v[0]==='object'){
+        var sk=sizeKeyOf(v[0]),pk=passKeyOf(v[0]);
+        if(sk&&pk)return v.map(function(o){return {size:o[sk],passing:o[pk]}});
+      }
+    }
+    return null;
+  }
+  // (a) nested distribution arrays inside records — average across records that share sizes
+  var nested=state.records.map(fromNested).filter(Boolean);
+  if(nested.length){
+    var bySize={};
+    nested.forEach(function(pts){pts.forEach(function(p){if(isFinite(p.size)&&isFinite(p.passing)){(bySize[p.size]=bySize[p.size]||[]).push(p.passing)}})});
+    candidates.push(Object.keys(bySize).map(function(s){var arr=bySize[s];return {size:parseFloat(s),passing:arr.reduce(function(a,b){return a+b},0)/arr.length}}));
+  }
+  // (b) records themselves are size/passing rows
+  if(state.records.length>=3){
+    var sk=sizeKeyOf(state.records[0]),pk=passKeyOf(state.records[0]);
+    if(sk&&pk)candidates.push(state.records.map(function(r){return {size:r[sk],passing:r[pk]}}));
+    // (d) numeric field names are the sizes
+    var numKeys=Object.keys(state.records[0]).filter(function(k){return isFinite(parseFloat(k))&&parseFloat(k)>0});
+    if(numKeys.length>=3){
+      var avg=numKeys.map(function(k){var vals=[];state.records.forEach(function(r){if(typeof r[k]==='number')vals.push(r[k])});return {size:parseFloat(k),passing:vals.length?vals.reduce(function(a,b){return a+b},0)/vals.length:NaN}});
+      candidates.push(avg);
+    }
+  }
+  // (c) top-level parallel arrays in the raw JSON
+  if(state.raw&&typeof state.raw==='object'&&!Array.isArray(state.raw)){
+    var rk=Object.keys(state.raw),sArr=null,pArr=null;
+    rk.forEach(function(k){var v=state.raw[k];if(Array.isArray(v)&&v.length>=3&&typeof v[0]==='number'){if(/size|sieve|mesh|mm/i.test(k))sArr=v;if(/pass|cumul|percent|pct/i.test(k))pArr=v}});
+    if(sArr&&pArr&&sArr.length===pArr.length)candidates.push(sArr.map(function(s,i){return {size:s,passing:pArr[i]}}));
+    var topNested=fromNested(state.raw);
+    if(topNested)candidates.push(topNested);
+  }
+  for(var i=0;i<candidates.length;i++){var c=validCurve(candidates[i]);if(c)return c}
+  return null;
+}
+function sizeAtPassing(curve,pct){
+  if(!curve||!curve.length)return null;
+  if(pct<=curve[0].passing)return curve[0].size;
+  for(var i=1;i<curve.length;i++){
+    if(curve[i].passing>=pct){
+      var a=curve[i-1],b=curve[i];
+      if(b.passing===a.passing)return b.size;
+      var t=(Math.log(pct)-Math.log(Math.max(a.passing,0.0001)))/(Math.log(Math.max(b.passing,0.0001))-Math.log(Math.max(a.passing,0.0001)));
+      if(!isFinite(t))t=(pct-a.passing)/(b.passing-a.passing);
+      return Math.exp(Math.log(a.size)+t*(Math.log(b.size)-Math.log(a.size)));
+    }
+  }
+  return null;
+}
+function passingAtSize(curve,size){
+  if(!curve||!curve.length)return null;
+  if(size<=curve[0].size)return curve[0].passing;
+  if(size>=curve[curve.length-1].size)return curve[curve.length-1].passing;
+  for(var i=1;i<curve.length;i++){
+    if(curve[i].size>=size){
+      var a=curve[i-1],b=curve[i];
+      var t=(Math.log(size)-Math.log(a.size))/(Math.log(b.size)-Math.log(a.size));
+      return a.passing+t*(b.passing-a.passing);
+    }
+  }
+  return curve[curve.length-1].passing;
+}
+function computeFrag(curve){
+  if(!curve)return null;
+  var mean=0,prevS=0,prevP=0;
+  curve.forEach(function(p){mean+=((p.passing-prevP)/100)*((p.size+prevS)/2);prevS=p.size;prevP=p.passing});
+  mean+=(1-curve[curve.length-1].passing/100)*curve[curve.length-1].size;
+  var p20=sizeAtPassing(curve,20),p50=sizeAtPassing(curve,50),p80=sizeAtPassing(curve,80);
+  return {p10:sizeAtPassing(curve,10),p20:p20,p50:p50,p80:p80,p90:sizeAtPassing(curve,90),mean:mean,topSize:curve[curve.length-1].size,fines25:passingAtSize(curve,25),fines100:passingAtSize(curve,100),oversize:100-(passingAtSize(curve,1000)||0),cu:(p50&&p80)?p80/p50:null};
+}
+function drawPSD(curve){
+  var W=720,H=340,pl=52,pr=16,pt=14,pb=42,pw=W-pl-pr,ph=H-pt-pb;
+  var minS=Math.min.apply(null,curve.map(function(p){return p.size})),maxS=Math.max.apply(null,curve.map(function(p){return p.size}));
+  var lmin=Math.log10(minS),lmax=Math.log10(maxS);if(lmax-lmin<0.3){lmin-=0.15;lmax+=0.15}
+  function X(s){return pl+(Math.log10(s)-lmin)/(lmax-lmin)*pw}
+  function Y(p){return pt+ph-(p/100)*ph}
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Particle size distribution curve">';
+  [0,20,40,60,80,100].forEach(function(g){s+='<line class="grid" x1="'+pl+'" y1="'+Y(g)+'" x2="'+(pl+pw)+'" y2="'+Y(g)+'"/><text x="'+(pl-6)+'" y="'+(Y(g)+4)+'" text-anchor="end">'+g+'</text>'});
+  var decades=[];for(var d=Math.ceil(lmin);d<=Math.floor(lmax);d++)decades.push(Math.pow(10,d));
+  [1,2,5].forEach(function(m){decades.slice().forEach(function(base){var v=base*m;if(v>minS&&v<maxS)decades.push(v)})});
+  decades=decades.filter(function(v,i,a){return a.indexOf(v)===i}).sort(function(a,b){return a-b});
+  decades.forEach(function(v){s+='<line class="grid" x1="'+X(v)+'" y1="'+pt+'" x2="'+X(v)+'" y2="'+(pt+ph)+'"/><text x="'+X(v)+'" y="'+(pt+ph+16)+'" text-anchor="middle">'+(v>=1000?(v/1000)+'k':v)+'</text>'});
+  var path=curve.map(function(p,i){return (i?'L':'M')+X(p.size).toFixed(1)+' '+Y(p.passing).toFixed(1)}).join(' ');
+  s+='<path class="curve" d="'+path+'"/>';
+  curve.forEach(function(p){s+='<circle class="pt" cx="'+X(p.size).toFixed(1)+'" cy="'+Y(p.passing).toFixed(1)+'" r="3.5"/>'});
+  s+='<line class="axis" x1="'+pl+'" y1="'+pt+'" x2="'+pl+'" y2="'+(pt+ph)+'"/><line class="axis" x1="'+pl+'" y1="'+(pt+ph)+'" x2="'+(pl+pw)+'" y2="'+(pt+ph)+'"/>';
+  s+='<text x="'+(pl+pw/2)+'" y="'+(H-4)+'" text-anchor="middle">Particle size (mm, log scale)</text>';
+  s+='<text x="14" y="'+(pt+ph/2)+'" text-anchor="middle" transform="rotate(-90 14 '+(pt+ph/2)+')">% passing</text>';
+  return s+'</svg>';
+}
+function drawHist(nums){
+  var W=720,H=260,pl=46,pr=14,pt=12,pb=36,pw=W-pl-pr,ph=H-pt-pb;
+  var min=Math.min.apply(null,nums),max=Math.max.apply(null,nums);if(min===max){min-=1;max+=1}
+  var bins=Math.min(14,Math.max(5,Math.round(Math.sqrt(nums.length)))),w=(max-min)/bins,counts=new Array(bins).fill(0);
+  nums.forEach(function(v){var i=Math.min(bins-1,Math.floor((v-min)/w));counts[i]++});
+  var cmax=Math.max.apply(null,counts),mean=nums.reduce(function(a,b){return a+b},0)/nums.length;
+  var s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Histogram">';
+  [0,0.5,1].forEach(function(f){var y=pt+ph-f*ph;s+='<line class="grid" x1="'+pl+'" y1="'+y+'" x2="'+(pl+pw)+'" y2="'+y+'"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end">'+Math.round(cmax*f)+'</text>'});
+  counts.forEach(function(c,i){var bw=pw/bins,x=pl+i*bw,h=c/cmax*ph;s+='<rect class="histbar" x="'+(x+1).toFixed(1)+'" y="'+(pt+ph-h).toFixed(1)+'" width="'+Math.max(1,bw-2).toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2"><title>'+fmtNum(min+i*w)+' – '+fmtNum(min+(i+1)*w)+': '+c+' records</title></rect>'});
+  var mx=pl+(mean-min)/(max-min)*pw;
+  s+='<line class="meanline" x1="'+mx+'" y1="'+pt+'" x2="'+mx+'" y2="'+(pt+ph)+'"/>';
+  s+='<text x="'+pl+'" y="'+(pt+ph+16)+'">'+fmtNum(min)+'</text><text x="'+(pl+pw/2)+'" y="'+(pt+ph+16)+'" text-anchor="middle">mean '+fmtNum(mean)+' (dashed line)</text><text x="'+(pl+pw)+'" y="'+(pt+ph+16)+'" text-anchor="end">'+fmtNum(max)+'</text>';
+  return s+'</svg>';
+}
+function renderViz(){
+  state.curve=detectCurve(); state.frag=computeFrag(state.curve);
+  if(state.curve){
+    $('fragCard').classList.remove('hidden');
+    $('psdChart').innerHTML=drawPSD(state.curve);
+    var f=state.frag;
+    var stats=[['P10',f.p10],['P20',f.p20],['P50',f.p50],['P80',f.p80],['P90',f.p90],['Mean size',f.mean],['Top size',f.topSize],['Fines < 25 mm',f.fines25]];
+    $('fragStats').innerHTML=stats.map(function(x){return '<div class="stat"><b>'+fmtNum(x[1])+(x[0].indexOf('Fines')===0?'%':'')+'</b><span>'+x[0]+(x[0].indexOf('Fines')===0?'':' (mm)')+'</span></div>'}).join('');
+    $('fragNote').textContent='Oversize above 1,000 mm: '+fmtNum(f.oversize)+'% • % passing 100 mm: '+fmtNum(f.fines100)+'% • Uniformity P80/P50: '+fmtNum(f.cu)+' • Curve built from '+state.curve.length+' size points'+(state.records.length>1?' (averaged across '+state.records.length+' records where records carry their own distributions)':'')+'.';
+  } else {
+    $('fragCard').classList.add('hidden');
+  }
+  var numFields=state.fields.filter(function(f){return f.stats});
+  var catFields=state.fields.filter(function(f){return !f.stats&&f.topValues.length});
+  function fill(sel,fields,keep){var cur=keep?sel.value:'';sel.innerHTML=fields.map(function(f){return '<option value="'+escapeHtml(f.name)+'">'+escapeHtml(f.name)+'</option>'}).join('');if(cur&&fields.some(function(f){return f.name===cur}))sel.value=cur}
+  fill($('histField'),numFields,true); fill($('catField'),catFields,true);
+  renderHist(); renderCats();
+}
+function renderHist(){
+  var name=$('histField').value;
+  var f=state.fields.filter(function(x){return x.name===name})[0];
+  if(!f||!f.stats){$('histChart').innerHTML='<p class="sub">No number fields in this file.</p>';$('histStats').textContent='';return}
+  $('histChart').innerHTML=drawHist(f.nums);
+  $('histStats').textContent='Min '+fmtNum(f.stats.min)+' • Q1 '+fmtNum(f.stats.q1)+' • Median '+fmtNum(f.stats.median)+' • Mean '+fmtNum(f.stats.mean)+' • Q3 '+fmtNum(f.stats.q3)+' • Max '+fmtNum(f.stats.max)+' • Std dev '+fmtNum(f.stats.std)+' • '+f.stats.outliers+' outlier(s)';
+}
+function renderCats(){
+  var name=$('catField').value;
+  var f=state.fields.filter(function(x){return x.name===name})[0];
+  if(!f||!f.topValues.length){$('catBars').innerHTML='<p class="sub">No text fields in this file.</p>';return}
+  var max=f.topValues[0].count;
+  $('catBars').innerHTML=f.topValues.map(function(t){var pct=Math.round(t.count/state.records.length*100);return '<div class="bar-row"><span>'+escapeHtml(t.value)+'</span><div class="bar"><i style="width:'+Math.round(t.count/max*100)+'%"></i></div><b>'+t.count+' ('+pct+'%)</b></div>'}).join('');
+}
+function renderEvaluation(){
+  var checks=[],issues=0;
+  function add(level,title,detail){checks.push({level:level,title:title,detail:detail});if(level!=='ok')issues++}
+  var miss=state.missingPct||0;
+  add(miss===0?'ok':miss<=10?'warn':'bad','Data completeness','Overall missing values: '+miss+'% across '+state.fields.length+' fields and '+state.records.length+' records.');
+  var seen={},dupes=0;
+  state.records.forEach(function(r){var k=JSON.stringify(r);if(seen[k])dupes++;seen[k]=1});
+  add(dupes===0?'ok':'warn','Duplicate records',dupes===0?'No exact duplicate records found.':dupes+' record(s) are exact duplicates of another record — check for double exports or repeated analyses.');
+  var totalOut=0;state.fields.forEach(function(f){if(f.stats)totalOut+=f.stats.outliers});
+  add(totalOut===0?'ok':'warn','Outliers',totalOut===0?'No statistical outliers (beyond 1.5 × IQR) in any number field.':totalOut+' value(s) sit far outside their field\u2019s normal range (beyond 1.5 × IQR) — see the statistics table. They may be real extremes or data-entry errors.');
+  var constF=state.fields.filter(function(f){return f.unique<=1&&f.present>0});
+  add(constF.length===0?'ok':'warn','Constant fields',constF.length===0?'Every field varies across records.':constF.map(function(f){return f.name}).join(', ')+' never change'+(constF.length===1?'s':'')+' — fine for IDs or settings, suspicious for measurements.');
+  var mixed=state.fields.filter(function(f){return f.types.length>1});
+  add(mixed.length===0?'ok':'warn','Mixed data types',mixed.length===0?'Each field uses one consistent data type.':mixed.map(function(f){return f.name+' ('+f.types.join(', ')+')'}).join('; ')+' — mixed types in one field usually mean inconsistent exports.');
+  var emptyRecs=state.records.filter(function(r){return Object.keys(r).length===0}).length;
+  add(emptyRecs===0?'ok':'bad','Empty records',emptyRecs===0?'No empty records.':emptyRecs+' record(s) contain no fields at all.');
+  state.fields.filter(function(f){return f.pct<100}).slice(0,4).forEach(function(f){add(f.pct>=80?'warn':'bad','Field "'+f.name+'" is incomplete','Present in '+f.present+' of '+state.records.length+' records ('+f.pct+'%). Missing values weaken any average or comparison that uses this field.')});
+  if(state.frag){
+    var fg=state.frag;
+    add('ok','Size distribution detected','PSD curve with P50 '+fmtNum(fg.p50)+' mm and P80 '+fmtNum(fg.p80)+' mm. Fines below 25 mm: '+fmtNum(fg.fines25)+'%; oversize above 1,000 mm: '+fmtNum(fg.oversize)+'%.');
+    if(fg.oversize!==null&&fg.oversize>10)add('warn','High oversize',fmtNum(fg.oversize)+'% of material is above 1,000 mm — expect secondary breakage, diggability and crusher issues.');
+    if(fg.fines25!==null&&fg.fines25>35)add('warn','High fines',fmtNum(fg.fines25)+'% passes 25 mm — a high fines fraction can mean over-blasting or weak rock; check powder factor and geology.');
+  } else {
+    add('warn','No size distribution found','No size / percent-passing data was detected, so no PSD curve or P-values could be calculated. Export the sieve / size-distribution results from WipFrag to get the fragmentation charts.');
+  }
+  var score=Math.max(0,Math.min(100,Math.round(100-miss-(dupes?Math.min(15,dupes*2):0)-(totalOut?Math.min(10,totalOut):0)-(mixed.length?5:0))));
+  state.evalScore=score; state.evalDupes=dupes; state.evalOutliers=totalOut; state.evalChecks=checks;
+  $('evalScore').textContent=score+' / 100';
+  $('evalDupes').textContent=dupes;
+  $('evalOutliers').textContent=totalOut;
+  $('evalIssues').textContent=issues;
+  $('evalChecks').innerHTML=checks.map(function(c){var sym=c.level==='ok'?'✓':c.level==='warn'?'!':'✕';return '<div class="checkrow"><span class="dot '+c.level+'">'+sym+'</span><div><b>'+escapeHtml(c.title)+'</b><br><span class="small">'+escapeHtml(c.detail)+'</span></div></div>'}).join('');
+  var nf=state.fields.filter(function(f){return f.stats});
+  $('numStatsBody').innerHTML=nf.map(function(f){var s=f.stats;return '<tr><td><b>'+escapeHtml(f.name)+'</b></td><td>'+s.count+'</td><td>'+fmtNum(s.min)+'</td><td>'+fmtNum(s.q1)+'</td><td>'+fmtNum(s.median)+'</td><td>'+fmtNum(s.mean)+'</td><td>'+fmtNum(s.q3)+'</td><td>'+fmtNum(s.max)+'</td><td>'+fmtNum(s.std)+'</td><td>'+s.outliers+'</td></tr>'}).join('')||'<tr><td colspan="10">No number fields in this file.</td></tr>';
+}
 // file handling
 var dz=$('dropZone'), fi=$('fileInput');
 dz.addEventListener('click',function(){fi.click()});
@@ -291,12 +552,26 @@ dz.addEventListener('drop',function(e){var f=e.dataTransfer.files[0];if(f)readFi
 fi.addEventListener('change',function(){if(fi.files[0])readFile(fi.files[0])});
 function readFile(f){var r=new FileReader();r.onload=function(){analyze(String(r.result),f.name,f.size)};r.onerror=function(){showError($('importError'),'Could not read that file. Please try again.')};r.readAsText(f)}
 $('pasteBtn').onclick=function(){var t=$('pasteBox').value.trim();if(!t){showError($('importError'),'Paste some JSON first.');return}analyze(t,'pasted.json',new Blob([t]).size)};
+$('wipfragSampleBtn').onclick=function(){
+  var sizes=[10,25,50,100,200,300,500,750,1000,1250];
+  function dist(base){return sizes.map(function(s,i){return {size_mm:s,percent_passing:Math.min(100,Math.round(base[i]*10)/10)}})}
+  var sample=[
+    {"blast_id":"BL-2026-041","date":"2026-11-28","pit":"North Pit","bench":"Bench 12","rock_type":"Granite","images_analyzed":14,"mean_size_mm":268.4,"top_size_mm":1240,"size_distribution":dist([4.1,11.8,23.5,41.2,58.6,68.9,81.3,90.2,96.4,100])},
+    {"blast_id":"BL-2026-042","date":"2026-12-01","pit":"North Pit","bench":"Bench 12","rock_type":"Granite","images_analyzed":12,"mean_size_mm":301.7,"top_size_mm":1380,"size_distribution":dist([3.2,9.6,19.8,36.4,53.1,64.2,77.5,87.1,94.3,100])},
+    {"blast_id":"BL-2026-043","date":"2026-12-03","pit":"North Pit","bench":"Bench 13","rock_type":"Diorite","images_analyzed":15,"mean_size_mm":231.9,"top_size_mm":1110,"size_distribution":dist([5.6,15.2,29.4,47.8,64.7,74.6,85.9,93.4,97.8,100])},
+    {"blast_id":"BL-2026-044","date":"2026-12-05","pit":"South Pit","bench":"Bench 08","rock_type":"Granite","images_analyzed":11,"mean_size_mm":289.3,"top_size_mm":1295,"size_distribution":dist([3.8,10.9,21.7,39.3,56.2,67.1,79.8,89.0,95.6,100])},
+    {"blast_id":"BL-2026-045","date":"2026-12-08","pit":"South Pit","bench":"Bench 08","rock_type":"Schist","images_analyzed":13,"mean_size_mm":198.5,"top_size_mm":980,"size_distribution":dist([7.3,19.6,35.1,54.6,70.8,79.9,89.7,95.8,98.9,100])}
+  ];
+  analyze(JSON.stringify(sample,null,2),'wipfrag-sample-export.json',JSON.stringify(sample).length);
+};
 $('sampleBtn').onclick=function(){
   var sample=[{"id":1,"name":"Adaeze Okafor","email":"adaeze@example.com","city":"Toronto","country":"Canada","plan":"Premium","age":34,"total_spent":1240.50,"orders":8,"joined":"2024-03-12"},{"id":2,"name":"Liam Smith","email":"liam@example.com","city":"North Bay","country":"Canada","plan":"Basic","age":28,"total_spent":210,"orders":2,"joined":"2025-01-08"},{"id":3,"name":"Fatima Bello","email":"fatima@example.com","city":"Lagos","country":"Nigeria","plan":"Premium","age":41,"total_spent":2890,"orders":14,"joined":"2023-11-20"},{"id":4,"name":"Chen Wei","email":"","city":"Vancouver","country":"Canada","plan":"Standard","age":31,"total_spent":560.75,"orders":4,"joined":"2024-07-19"},{"id":5,"name":"Mojisola Adeyemi","email":"mojisola@example.com","city":"Toronto","country":"Canada","plan":"Premium","age":29,"total_spent":1750,"orders":9,"joined":"2024-05-02"},{"id":6,"name":"Noah Johnson","email":"noah@example.com","city":"Ottawa","country":"Canada","plan":"Basic","age":52,"total_spent":95,"orders":1,"joined":"2025-06-14"}];
   analyze(JSON.stringify(sample,null,2),'sample-customers.json',JSON.stringify(sample).length);
 };
-$('clearBtn').onclick=function(){state.records=[];state.fields=[];state.raw=null;$('results').classList.add('hidden');$('fileMeta').textContent='No file loaded yet';fi.value='';$('pasteBox').value='';updateAiMeta()};
+$('clearBtn').onclick=function(){state.records=[];state.fields=[];state.raw=null;state.curve=null;state.frag=null;$('results').classList.add('hidden');$('fileMeta').textContent='No file loaded yet';fi.value='';$('pasteBox').value='';updateAiMeta()};
 $('searchBox').addEventListener('input',function(){state.page=0;applyFilter()});
+$('histField').addEventListener('change',renderHist);
+$('catField').addEventListener('change',renderCats);
 $('prevBtn').onclick=function(){if(state.page>0){state.page--;renderTable()}};
 $('nextBtn').onclick=function(){state.page++;renderTable()};
 // downloads
@@ -312,6 +587,15 @@ $('reportBtn').onclick=function(){
   if(!state.records.length)return;
   var lines=['WIPFRAGDATA REPORT','File: '+state.fileName,'Records: '+state.records.length,'Fields: '+state.fields.length,'Missing values: '+(state.missingPct||0)+'%','','FIELD SUMMARY',''];
   state.fields.forEach(function(f){lines.push('- '+f.name+' ('+f.types.join(', ')+') — present '+f.present+'/'+state.records.length+' ('+f.pct+'%), unique '+f.unique+', '+f.detail)});
+  if(state.frag){
+    var fg=state.frag;
+    lines.push('','FRAGMENTATION (PSD) EVALUATION','','P10: '+fmtNum(fg.p10)+' mm','P20: '+fmtNum(fg.p20)+' mm','P50: '+fmtNum(fg.p50)+' mm','P80: '+fmtNum(fg.p80)+' mm','P90: '+fmtNum(fg.p90)+' mm','Mean size: '+fmtNum(fg.mean)+' mm','Top size: '+fmtNum(fg.topSize)+' mm','Fines < 25 mm: '+fmtNum(fg.fines25)+'%','Passing 100 mm: '+fmtNum(fg.fines100)+'%','Oversize > 1000 mm: '+fmtNum(fg.oversize)+'%','Uniformity P80/P50: '+fmtNum(fg.cu),'','Size distribution curve (size mm : % passing):');
+    state.curve.forEach(function(p){lines.push('  '+p.size+' : '+(Math.round(p.passing*10)/10)+'%')});
+  }
+  lines.push('','REPORT EVALUATION','','Data quality score: '+(state.evalScore||0)+' / 100','Duplicate records: '+(state.evalDupes||0),'Outlier values: '+(state.evalOutliers||0),'');
+  (state.evalChecks||[]).forEach(function(c){lines.push('['+c.level.toUpperCase()+'] '+c.title+' — '+c.detail)});
+  lines.push('','NUMBER FIELD STATISTICS','');
+  state.fields.forEach(function(f){if(f.stats){var s=f.stats;lines.push('- '+f.name+': count '+s.count+', min '+fmtNum(s.min)+', Q1 '+fmtNum(s.q1)+', median '+fmtNum(s.median)+', mean '+fmtNum(s.mean)+', Q3 '+fmtNum(s.q3)+', max '+fmtNum(s.max)+', std dev '+fmtNum(s.std)+', outliers '+s.outliers)}});
   lines.push('','Sample records (first 5):',JSON.stringify(state.records.slice(0,5),null,2));
   download('wipfragdata-report.txt',lines.join('\n'),'text/plain');
 };
@@ -345,7 +629,10 @@ function buildContext(){
   var sampleSize=Math.min(20,state.records.length);
   var truncated=state.records.length>sampleSize;
   var fieldStats=state.fields.map(function(f){return {field:f.name,types:f.types,present:f.present+'/'+state.records.length+' ('+f.pct+'%)',unique:f.unique,details:f.detail}});
-  var ctx='DATASET OVERVIEW\nFile: '+state.fileName+'\nTotal records: '+state.records.length+'\nFields ('+state.fields.length+'): '+state.fields.map(function(f){return f.name}).join(', ')+'\nMissing values overall: '+(state.missingPct||0)+'%\n\nFIELD STATISTICS\n'+JSON.stringify(fieldStats,null,2)+'\n\nSAMPLE RECORDS ('+sampleSize+' of '+state.records.length+')\n'+JSON.stringify(state.records.slice(0,sampleSize),null,2);
+  var ctx='DATASET OVERVIEW\nFile: '+state.fileName+'\nTotal records: '+state.records.length+'\nFields ('+state.fields.length+'): '+state.fields.map(function(f){return f.name}).join(', ')+'\nMissing values overall: '+(state.missingPct||0)+'%\n\nFIELD STATISTICS\n'+JSON.stringify(fieldStats,null,2);
+  if(state.frag){var fg=state.frag;ctx+='\n\nFRAGMENTATION (PSD) RESULTS — sizes in mm\nP10: '+fmtNum(fg.p10)+', P20: '+fmtNum(fg.p20)+', P50: '+fmtNum(fg.p50)+', P80: '+fmtNum(fg.p80)+', P90: '+fmtNum(fg.p90)+'\nMean size: '+fmtNum(fg.mean)+', Top size: '+fmtNum(fg.topSize)+'\nFines < 25 mm: '+fmtNum(fg.fines25)+'%, Passing 100 mm: '+fmtNum(fg.fines100)+'%, Oversize > 1000 mm: '+fmtNum(fg.oversize)+'%\nUniformity P80/P50: '+fmtNum(fg.cu)+'\nCurve (size mm : % passing): '+state.curve.map(function(p){return p.size+':'+(Math.round(p.passing*10)/10)+'%'}).join(', ')}
+  if(state.evalChecks){ctx+='\n\nREPORT EVALUATION\nData quality score: '+(state.evalScore||0)+'/100, duplicates: '+(state.evalDupes||0)+', outliers: '+(state.evalOutliers||0)+'\n'+state.evalChecks.map(function(c){return '- ['+c.level+'] '+c.title+': '+c.detail}).join('\n')}
+  ctx+='\n\nSAMPLE RECORDS ('+sampleSize+' of '+state.records.length+')\n'+JSON.stringify(state.records.slice(0,sampleSize),null,2);
   return {text:ctx,truncated:truncated,sampleSize:sampleSize};
 }
 document.querySelectorAll('.preset').forEach(function(b){b.addEventListener('click',function(){$('questionBox').value=b.dataset.q;askAI()})});
