@@ -127,6 +127,17 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
     <div id="importError" class="hidden" style="margin-top:12px"></div>
   </section>
 
+  <section class="card" id="analysisGuide" aria-labelledby="analysisGuideTitle">
+    <h2 id="analysisGuideTitle">How to upload, compare and merge analyses</h2>
+    <ol>
+      <li><strong>Upload multiple ANA files.</strong> Click <strong>Choose file</strong> and select your manifest-enabled ANA files using Ctrl or Shift (Command on Mac), or drag several files into the upload area. You can also add files one at a time; each import adds to the current session. <strong>Clear</strong> resets the session.</li>
+      <li><strong>Compare passing and retained curves.</strong> After import, scroll to <strong>All analyses — compare PSD curves</strong>. Under <strong>Plot</strong>, choose <strong>Passing and retained</strong>. Under <strong>Size axis</strong>, choose <strong>Linear</strong>, <strong>Logarithmic</strong> or <strong>Both scales</strong>. Use the legend checkboxes to show or hide analyses; each curve has its own color.</li>
+      <li><strong>Merge selected individual analyses.</strong> Keep the analyses you want selected in the legend. Choose <strong>Equal analysis weights (mean curve)</strong> for an average curve, or <strong>Custom relative weights</strong> and enter each analysis's contribution. Confirm <strong>The selected individual curves use a compatible PSD basis</strong>, then click <strong>Merge selected individual analyses</strong>. The calculated merge appears as a dashed curve. Use <strong>Remove calculated merge</strong> to clear it.</li>
+      <li><strong>Save the results.</strong> Click <strong>Download compared PSD data</strong> to export the selected curves and calculated merge as a CSV.</li>
+    </ol>
+    <p class="small">ANA files containing individual image results and an existing merged result show each as a separate curve. Existing merged results are excluded from a calculated merge to avoid double-counting. Calculated merges need at least two individual curves, matching size boundaries and compatible PSD weighting. They are weighted averages of PSD percentages, not automatically a mass-based recombination. Summary values such as D50 alone cannot produce a complete PSD curve.</p>
+  </section>
+
   <section class="card hidden" id="anaWorkspace" aria-labelledby="anaTitle">
     <div class="row" style="justify-content:space-between"><div><h2 id="anaTitle">Analysis workspace</h2><p class="sub" id="anaMeta"></p></div><button class="btn btn-secondary" id="anaExport">Download analysis results</button></div>
     <label for="anaDataset">Loaded package</label><select id="anaDataset"></select>
