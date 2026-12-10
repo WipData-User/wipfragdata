@@ -260,8 +260,8 @@ summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
 var state={raw:null,records:[],fields:[],fileName:'data.json',fileSize:0,page:0,pageSize:10,filtered:[],provider:'openai'};
 var PROVIDERS={
   openai:{name:'OpenAI',help:'Get a key: go to <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>, sign in, click “Create new secret key”, and copy it. It starts with <span class="kbd">sk-</span>. You may need to add a small amount of credit in Billing.',placeholder:'sk-…',model:'gpt-4o-mini'},
-  anthropic:{name:'Anthropic Claude',help:'Get a key: go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com → Settings → API Keys</a>, sign in, click “Create Key”, and copy it. It starts with <span class="kbd">sk-ant-</span>.',placeholder:'sk-ant-…',model:'claude-3-5-haiku-latest'},
-  gemini:{name:'Google Gemini',help:'Get a key (free to start): go to <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a>, sign in with Google, click “Create API key”, and copy it.',placeholder:'AIza…',model:'gemini-2.0-flash'}
+  anthropic:{name:'Anthropic Claude',help:'Get a key: go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com → Settings → API Keys</a>, sign in, click “Create Key”, and copy it. It starts with <span class="kbd">sk-ant-</span>.',placeholder:'sk-ant-…',model:'claude-haiku-4-5'},
+  gemini:{name:'Google Gemini',help:'Get a key (free to start): go to <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a>, sign in with Google, click “Create API key”, and copy it.',placeholder:'AIza…',model:'gemini-3.8-flash'}
 };
 function $(id){return document.getElementById(id)}
 function fmtSize(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB'}
