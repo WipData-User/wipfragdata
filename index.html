@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>WipFragdata — Free Customer Data Analyzer</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --card2:#eef1f8; --text:#101828; --muted:#667085; --line:#e2e6ef;
+  --accent:#0f766e; --accent2:#134e4a; --blue:#175cd3; --amber:#b54708; --amberbg:#fffaeb;
+  --green:#027a48; --red:#b42318; --radius:18px;
+  --bottom-padding:0px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0b1220; --card:#111a2e; --card2:#1a2742; --text:#eef2ff; --muted:#98a2b3; --line:#24314f; --accent:#2dd4bf; --accent2:#99f6e4; --amberbg:#2a1f0a; }
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));line-height:1.5}
+a{color:var(--blue)}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+.hero{padding:28px 0 8px}
+.brand-name{font-size:28px;font-weight:800;letter-spacing:-.02em;color:var(--accent);margin:14px 0 6px;line-height:1}
+.hero h1{font-size:42px;line-height:1.05;margin:0;letter-spacing:-.03em}
+.hero h1 span{color:var(--accent)}
+.hero p{color:var(--muted);font-size:17px;max-width:680px;margin:12px 0 0}
+.badge{display:inline-flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);padding:6px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.hero h1{font-size:34px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-top:16px}
+.card h2{margin:0 0 6px;font-size:20px;letter-spacing:-.02em}
+.card h3{margin:18px 0 8px;font-size:15px}
+.sub{color:var(--muted);font-size:14px;margin:0}
+.drop{border:2px dashed #98a2b3;border-radius:16px;padding:28px 18px;text-align:center;background:var(--card2);cursor:pointer}
+.drop.drag{border-color:var(--accent);background:#ccfbf1}
+.drop strong{font-size:18px;display:block}
+.btn{appearance:none;border:0;border-radius:999px;padding:12px 18px;min-height:44px;font-weight:700;cursor:pointer;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-secondary{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btn-blue{background:#175cd3;color:#fff}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-sm{padding:9px 13px;min-height:40px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--card2);border-radius:14px;padding:14px}
+.stat b{font-size:26px;display:block;line-height:1}
+.stat span{font-size:13px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;word-break:break-word}
+th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px}
+.tablewrap table th,.tablewrap table td{white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+input,select,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px;min-height:44px}
+textarea{min-height:110px;resize:vertical}
+label{font-weight:700;font-size:14px;display:block;margin:14px 0 6px}
+.note{background:var(--amberbg);border:1px solid #fedf89;border-radius:12px;padding:12px 14px;font-size:14px}
+.success{background:#ecfdf3;border:1px solid #a6f4c5;color:#027a48;border-radius:12px;padding:12px 14px;font-size:14px}
+.error{background:#fef3f2;border:1px solid #fecdca;color:#b42318;border-radius:12px;padding:12px 14px;font-size:14px}
+@media(prefers-color-scheme:dark){.success{background:#052e1b}.error{background:#3a0a08}}
+.hidden{display:none!important}
+.bar-row{display:grid;grid-template-columns:130px 1fr 52px;gap:10px;align-items:center;margin:8px 0;font-size:13px}
+.bar{height:10px;background:var(--card2);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.chip{display:inline-block;padding:4px 8px;border-radius:999px;background:var(--card2);font-size:12px;font-weight:700;margin:2px}
+.provider-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:640px){.provider-grid{grid-template-columns:1fr}}
+.provider{border:1.5px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;background:var(--card)}
+.provider.active{border-color:var(--accent);background:var(--card2)}
+.provider b{display:block}
+.provider span{font-size:13px;color:var(--muted)}
+.answer{white-space:pre-wrap;background:var(--card2);border-radius:14px;padding:16px;font-size:15px;line-height:1.6;min-height:80px}
+.paste-details{margin-top:12px}
+summary{min-height:36px;cursor:pointer;font-weight:700;padding:8px 0}
+.small{font-size:13px;color:var(--muted)}
+.kbd{font-family:ui-monospace,monospace;font-size:12px;background:var(--card2);padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <div class="badge">✦ 100% FREE &nbsp;•&nbsp; NO SIGN-UP &nbsp;•&nbsp; WORKS IN YOUR BROWSER</div>
+    <div class="brand-name">WipFragdata</div>
+    <h1>Analyze customer<br><span>JSON files</span> in seconds.</h1>
+    <p>Import a <span class="kbd">.json</span> file and instantly see how many customers you have, what fields are inside, what is missing, and what the data is telling you. No file is uploaded to a server — everything stays on your device.</p>
+  </div>
+
+  <!-- IMPORT -->
+  <section class="card" id="importCard">
+    <h2>1. Import your file</h2>
+    <p class="sub">Drag &amp; drop, browse, paste JSON, or try the sample to see how it works.</p>
+    <div style="height:14px"></div>
+    <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Upload JSON file">
+      <strong>📂 Drop your .json file here</strong>
+      <span class="sub">or tap to browse — e.g. customers.json, orders.json, users.json</span>
+      <div style="height:12px"></div>
+      <span class="btn btn-primary btn-sm">Choose file</span>
+    </div>
+    <input type="file" id="fileInput" accept=".json,application/json" class="hidden">
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-secondary btn-sm" id="sampleBtn">Try sample customer data</button>
+      <button class="btn btn-secondary btn-sm" id="clearBtn">Clear</button>
+      <span class="small" id="fileMeta">No file loaded yet</span>
+    </div>
+    <details class="paste-details">
+      <summary>Or paste JSON text instead</summary>
+      <textarea id="pasteBox" placeholder='Paste JSON here, e.g. [{"name":"Ada","email":"ada@example.com","city":"Toronto"}]'></textarea>
+      <div style="height:10px"></div>
+      <button class="btn btn-primary btn-sm" id="pasteBtn">Analyze pasted JSON</button>
+    </details>
+    <div id="importError" class="hidden" style="margin-top:12px"></div>
+  </section>
+
+  <!-- RESULTS -->
+  <div id="results" class="hidden">
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><h2>2. Overview</h2><p class="sub" id="overviewSub">Your data at a glance</p></div>
+        <div class="row">
+          <button class="btn btn-secondary btn-sm" id="csvBtn">⬇ Download CSV</button>
+          <button class="btn btn-blue btn-sm" id="reportBtn">⬇ Download report</button>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="statRecords">0</b><span>Total records</span></div>
+        <div class="stat"><b id="statFields">0</b><span>Fields / columns</span></div>
+        <div class="stat"><b id="statSize">0 KB</b><span>File size</span></div>
+        <div class="stat"><b id="statMissing">0%</b><span>Missing values</span></div>
+      </div>
+      <h3>What kind of data is inside?</h3>
+      <div id="typeChips"></div>
+      <h3>Field completeness — how full is each field?</h3>
+      <div id="bars"></div>
+    </section>
+
+    <section class="card">
+      <h2>Field summary</h2>
+      <p class="sub">Every field in your file, its type, how often it appears, and examples.</p>
+      <div style="height:12px"></div>
+      <div class="tablewrap"><table><thead><tr><th>Field</th><th>Type</th><th>Present</th><th>Unique</th><th>Details</th></tr></thead><tbody id="fieldBody"></tbody></table></div>
+    </section>
+
+    <section class="card">
+      <h2>Preview your customers</h2>
+      <p class="sub">Search and browse the actual records.</p>
+      <div style="height:10px"></div>
+      <input id="searchBox" type="search" placeholder="Search name, email, city, anything…">
+      <div style="height:12px"></div>
+      <div class="tablewrap"><table><thead id="previewHead"></thead><tbody id="previewBody"></tbody></table></div>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <span class="small" id="pageInfo"></span>
+        <div class="row"><button class="btn btn-secondary btn-sm" id="prevBtn">← Prev</button><button class="btn btn-secondary btn-sm" id="nextBtn">Next →</button></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- AI -->
+  <section class="card" id="aiCard">
+    <h2>AI Analysis — use your own AI account</h2>
+    <p class="sub">Want deeper answers? Connect your own OpenAI, Claude, or Gemini account and ask questions about the data you imported. This tool is free — the AI usage is billed to <b>your</b> AI account, not to us.</p>
+
+    <div class="note" style="margin-top:14px"><b>🔒 Your key stays private.</b> Your API key is saved only in this browser on this device (localStorage). It is never sent to us or any other server — your browser talks directly to the AI provider you choose. You can disconnect and delete it at any time below.</div>
+
+    <label>Choose your AI provider</label>
+    <div class="provider-grid" id="providerGrid">
+      <div class="provider active" data-provider="openai"><b>OpenAI</b><span>ChatGPT models • GPT-4o mini</span></div>
+      <div class="provider" data-provider="anthropic"><b>Anthropic Claude</b><span>Claude models • Fast &amp; smart</span></div>
+      <div class="provider" data-provider="gemini"><b>Google Gemini</b><span>Gemini Flash • Generous free tier</span></div>
+    </div>
+
+    <div id="keyHelp" class="small" style="margin-top:10px"></div>
+
+    <label for="apiKey">Your API key</label>
+    <input id="apiKey" type="password" autocomplete="off" placeholder="Paste your API key here — e.g. sk-…">
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-primary" id="connectBtn">Connect my AI account</button>
+      <button class="btn btn-secondary hidden" id="disconnectBtn">Disconnect &amp; delete key</button>
+      <span id="connectStatus" class="small"></span>
+    </div>
+    <div id="aiError" class="hidden" style="margin-top:12px"></div>
+
+    <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+    <h3 style="margin-top:0">Ask about your imported data</h3>
+    <p class="sub">First import a JSON file above, connect your AI above, then pick a quick action or write your own question.</p>
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-secondary btn-sm preset" data-q="Summarize this customer data in plain, simple words. How many customers are there, what information do we have about them, and what stands out most?">Summarize this data</button>
+      <button class="btn btn-secondary btn-sm preset" data-q="Find patterns and insights in this customer data. Look for common cities, countries, plans, age groups, spending patterns, or anything interesting a business owner should know.">Find patterns &amp; insights</button>
+      <button class="btn btn-secondary btn-sm preset" data-q="Check the data quality of this customer data. Which fields are missing often, what looks incomplete, duplicated, inconsistent, or wrong? Give a clear list of problems and how to fix them.">Check data quality</button>
+    </div>
+    <label for="questionBox">Your own question</label>
+    <textarea id="questionBox" placeholder="Example: Which city has the most customers? Who are my highest-value customers? What should I do next with this data?"></textarea>
+    <div class="row" style="margin-top:10px">
+      <button class="btn btn-blue" id="askBtn">Ask AI →</button>
+      <span class="small" id="aiMeta"></span>
+    </div>
+    <div id="sampleNotice" class="hidden" style="margin-top:10px"></div>
+    <h3>AI answer</h3>
+    <div class="answer" id="answerBox">No answer yet. Import a file, connect your AI, and ask a question — the answer will appear here.</div>
+  </section>
+
+  <p class="small" style="text-align:center;margin-top:20px">WipFragdata runs 100% in your browser. Your customer file never leaves your device unless you choose to send a summary + sample to your own AI provider above.</p>
+</div>
+
+<script>
+var state={raw:null,records:[],fields:[],fileName:'data.json',fileSize:0,page:0,pageSize:10,filtered:[],provider:'openai'};
+var PROVIDERS={
+  openai:{name:'OpenAI',help:'Get a key: go to <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys</a>, sign in, click “Create new secret key”, and copy it. It starts with <span class="kbd">sk-</span>. You may need to add a small amount of credit in Billing.',placeholder:'sk-…',model:'gpt-4o-mini'},
+  anthropic:{name:'Anthropic Claude',help:'Get a key: go to <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com → Settings → API Keys</a>, sign in, click “Create Key”, and copy it. It starts with <span class="kbd">sk-ant-</span>.',placeholder:'sk-ant-…',model:'claude-3-5-haiku-latest'},
+  gemini:{name:'Google Gemini',help:'Get a key (free to start): go to <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a>, sign in with Google, click “Create API key”, and copy it.',placeholder:'AIza…',model:'gemini-2.0-flash'}
+};
+function $(id){return document.getElementById(id)}
+function fmtSize(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB'}
+function showError(el,msg){el.className='error';el.textContent=msg;el.classList.remove('hidden')}
+function detectRecords(data){
+  if(Array.isArray(data)) return data;
+  if(data&&typeof data==='object'){
+    // find largest array property (e.g. {customers:[...]})
+    var best=null,bestKey='';
+    Object.keys(data).forEach(function(k){if(Array.isArray(data[k])&&(!best||data[k].length>best.length)){best=data[k];bestKey=k}});
+    if(best) return best;
+    return [data];
+  }
+  return [data];
+}
+function analyze(text,name,size){
+  var data; try{data=JSON.parse(text)}catch(e){showError($('importError'),'That file is not valid JSON. Error: '+e.message);return}
+  $('importError').classList.add('hidden');
+  state.raw=data; state.fileName=name||'pasted.json'; state.fileSize=size||new Blob([text]).size;
+  var recs=detectRecords(data);
+  // normalize primitives to objects for table
+  state.records=recs.map(function(r){return (r&&typeof r==='object'&&!Array.isArray(r))?r:{value:r}});
+  state.page=0; computeFields(); renderAll();
+  $('fileMeta').textContent='Loaded: '+state.fileName+' • '+fmtSize(state.fileSize)+' • '+state.records.length+' records';
+  $('results').classList.remove('hidden');
+  $('results').scrollIntoView({behavior:'smooth',block:'start'});
+  updateAiMeta();
+}
+function computeFields(){
+  var map={}; var totalCells=0, missingCells=0;
+  var allKeys={}; state.records.forEach(function(r){Object.keys(r).forEach(function(k){allKeys[k]=1})});
+  var keys=Object.keys(allKeys);
+  keys.forEach(function(k){
+    var present=0,types={},uniq={},examples=[],nums=[];
+    state.records.forEach(function(r){
+      if(Object.prototype.hasOwnProperty.call(r,k)&&r[k]!==null&&r[k]!==''&&typeof r[k]!=='undefined'){present++;var v=r[k];var t=Array.isArray(v)?'array':typeof v;types[t]=1;var s=(typeof v==='object')?JSON.stringify(v):String(v);uniq[s]=1;if(examples.length<3&&examples.indexOf(s)===-1)examples.push(s);if(typeof v==='number')nums.push(v);}
+    });
+    totalCells+=state.records.length; missingCells+=(state.records.length-present);
+    var detail=examples.join(', ')||'—';
+    if(nums.length){var sum=nums.reduce(function(a,b){return a+b},0);detail='Min '+Math.min.apply(null,nums)+' • Max '+Math.max.apply(null,nums)+' • Avg '+(sum/nums.length).toFixed(2)+' • e.g. '+examples.join(', ')}
+    map[k]={name:k,present:present,pct:state.records.length?Math.round(present/state.records.length*100):0,unique:Object.keys(uniq).length,types:Object.keys(types),detail:detail,examples:examples,nums:nums};
+  });
+  state.fields=keys.map(function(k){return map[k]});
+  state.missingPct=state.records.length&&keys.length?Math.round(missingCells/(state.records.length*keys.length)*100):0;
+}
+function renderAll(){
+  $('statRecords').textContent=state.records.length.toLocaleString();
+  $('statFields').textContent=state.fields.length;
+  $('statSize').textContent=fmtSize(state.fileSize);
+  $('statMissing').textContent=(state.missingPct||0)+'%';
+  $('overviewSub').textContent=state.fileName+' — '+state.records.length+' records found';
+  var typeCounts={}; state.fields.forEach(function(f){f.types.forEach(function(t){typeCounts[t]=(typeCounts[t]||0)+1})});
+  $('typeChips').innerHTML=Object.keys(typeCounts).map(function(t){return '<span class="chip">'+t+': '+typeCounts[t]+' field(s)</span>'}).join('')||'<span class="sub">No fields</span>';
+  $('bars').innerHTML=state.fields.map(function(f){return '<div class="bar-row"><span>'+escapeHtml(f.name)+'</span><div class="bar"><i style="width:'+f.pct+'%"></i></div><b>'+f.pct+'%</b></div>'}).join('');
+  $('fieldBody').innerHTML=state.fields.map(function(f){return '<tr><td><b>'+escapeHtml(f.name)+'</b></td><td>'+f.types.join(', ')+'</td><td>'+f.present+' / '+state.records.length+' ('+f.pct+'%)</td><td>'+f.unique+'</td><td>'+escapeHtml(f.detail)+'</td></tr>'}).join('');
+  applyFilter();
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function applyFilter(){
+  var q=$('searchBox').value.trim().toLowerCase();
+  state.filtered=q?state.records.filter(function(r){return JSON.stringify(r).toLowerCase().indexOf(q)>-1}):state.records.slice();
+  renderTable();
+}
+function renderTable(){
+  var cols=state.fields.slice(0,8).map(function(f){return f.name});
+  if(!cols.length)cols=['value'];
+  $('previewHead').innerHTML='<tr>'+cols.map(function(c){return '<th>'+escapeHtml(c)+'</th>'}).join('')+'</tr>';
+  var start=state.page*state.pageSize, pageRows=state.filtered.slice(start,start+state.pageSize);
+  $('previewBody').innerHTML=pageRows.map(function(r){return '<tr>'+cols.map(function(c){var v=r[c];var s=(v===undefined||v===null)?'—':(typeof v==='object'?JSON.stringify(v):String(v));return '<td title="'+escapeHtml(s)+'">'+escapeHtml(s)+'</td>'}).join('')+'</tr>'}).join('')||'<tr><td>No matching records</td></tr>';
+  var totalPages=Math.max(1,Math.ceil(state.filtered.length/state.pageSize));
+  $('pageInfo').textContent='Showing '+(state.filtered.length?start+1:0)+'–'+Math.min(start+state.pageSize,state.filtered.length)+' of '+state.filtered.length+' records • Page '+(state.page+1)+' of '+totalPages;
+  $('prevBtn').disabled=state.page<=0; $('nextBtn').disabled=state.page>=totalPages-1;
+}
+// file handling
+var dz=$('dropZone'), fi=$('fileInput');
+dz.addEventListener('click',function(){fi.click()});
+dz.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();fi.click()}});
+['dragover','dragenter'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.add('drag')})});
+['dragleave','drop'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove('drag')})});
+dz.addEventListener('drop',function(e){var f=e.dataTransfer.files[0];if(f)readFile(f)});
+fi.addEventListener('change',function(){if(fi.files[0])readFile(fi.files[0])});
+function readFile(f){var r=new FileReader();r.onload=function(){analyze(String(r.result),f.name,f.size)};r.onerror=function(){showError($('importError'),'Could not read that file. Please try again.')};r.readAsText(f)}
+$('pasteBtn').onclick=function(){var t=$('pasteBox').value.trim();if(!t){showError($('importError'),'Paste some JSON first.');return}analyze(t,'pasted.json',new Blob([t]).size)};
+$('sampleBtn').onclick=function(){
+  var sample=[{"id":1,"name":"Adaeze Okafor","email":"adaeze@example.com","city":"Toronto","country":"Canada","plan":"Premium","age":34,"total_spent":1240.50,"orders":8,"joined":"2024-03-12"},{"id":2,"name":"Liam Smith","email":"liam@example.com","city":"North Bay","country":"Canada","plan":"Basic","age":28,"total_spent":210,"orders":2,"joined":"2025-01-08"},{"id":3,"name":"Fatima Bello","email":"fatima@example.com","city":"Lagos","country":"Nigeria","plan":"Premium","age":41,"total_spent":2890,"orders":14,"joined":"2023-11-20"},{"id":4,"name":"Chen Wei","email":"","city":"Vancouver","country":"Canada","plan":"Standard","age":31,"total_spent":560.75,"orders":4,"joined":"2024-07-19"},{"id":5,"name":"Mojisola Adeyemi","email":"mojisola@example.com","city":"Toronto","country":"Canada","plan":"Premium","age":29,"total_spent":1750,"orders":9,"joined":"2024-05-02"},{"id":6,"name":"Noah Johnson","email":"noah@example.com","city":"Ottawa","country":"Canada","plan":"Basic","age":52,"total_spent":95,"orders":1,"joined":"2025-06-14"}];
+  analyze(JSON.stringify(sample,null,2),'sample-customers.json',JSON.stringify(sample).length);
+};
+$('clearBtn').onclick=function(){state.records=[];state.fields=[];state.raw=null;$('results').classList.add('hidden');$('fileMeta').textContent='No file loaded yet';fi.value='';$('pasteBox').value='';updateAiMeta()};
+$('searchBox').addEventListener('input',function(){state.page=0;applyFilter()});
+$('prevBtn').onclick=function(){if(state.page>0){state.page--;renderTable()}};
+$('nextBtn').onclick=function(){state.page++;renderTable()};
+// downloads
+function download(name,content,type){var b=new Blob([content],{type:type||'text/plain'});var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
+$('csvBtn').onclick=function(){
+  if(!state.records.length)return;
+  var cols=state.fields.map(function(f){return f.name}); if(!cols.length)cols=['value'];
+  function esc(v){var s=(v===undefined||v===null)?'':(typeof v==='object'?JSON.stringify(v):String(v));return '"'+s.replace(/"/g,'""')+'"'}
+  var csv=cols.join(',')+'\n'+state.records.map(function(r){return cols.map(function(c){return esc(r[c])}).join(',')}).join('\n');
+  download(state.fileName.replace(/\.json$/i,'')+'.csv',csv,'text/csv');
+};
+$('reportBtn').onclick=function(){
+  if(!state.records.length)return;
+  var lines=['WIPFRAGDATA REPORT','File: '+state.fileName,'Records: '+state.records.length,'Fields: '+state.fields.length,'Missing values: '+(state.missingPct||0)+'%','','FIELD SUMMARY',''];
+  state.fields.forEach(function(f){lines.push('- '+f.name+' ('+f.types.join(', ')+') — present '+f.present+'/'+state.records.length+' ('+f.pct+'%), unique '+f.unique+', '+f.detail)});
+  lines.push('','Sample records (first 5):',JSON.stringify(state.records.slice(0,5),null,2));
+  download('wipfragdata-report.txt',lines.join('\n'),'text/plain');
+};
+// --- AI ---
+function setProvider(p){state.provider=p;document.querySelectorAll('.provider').forEach(function(el){el.classList.toggle('active',el.dataset.provider===p)});$('keyHelp').innerHTML=PROVIDERS[p].help;$('apiKey').placeholder=PROVIDERS[p].placeholder;loadKeyForProvider();updateAiMeta()}
+document.querySelectorAll('.provider').forEach(function(el){el.addEventListener('click',function(){setProvider(el.dataset.provider)})});
+function storageKey(){return 'wipfragdata-key-'+state.provider}
+function loadKeyForProvider(){
+  var k=''; try{k=localStorage.getItem(storageKey())||localStorage.getItem('json-analyzer-key-'+state.provider)||''; if(k&&!localStorage.getItem(storageKey())){try{localStorage.setItem(storageKey(),k)}catch(e){}}}catch(e){}
+  $('apiKey').value=k;
+  if(k){$('connectStatus').innerHTML='<span style="color:var(--green);font-weight:700">● Connected to '+PROVIDERS[state.provider].name+'</span>';$('disconnectBtn').classList.remove('hidden')}
+  else{$('connectStatus').textContent='Not connected';$('disconnectBtn').classList.add('hidden')}
+}
+$('connectBtn').onclick=function(){
+  var k=$('apiKey').value.trim();
+  if(!k){showError($('aiError'),'Please paste your API key first. See the simple steps above for where to get one.');return}
+  $('aiError').classList.add('hidden');
+  try{localStorage.setItem(storageKey(),k)}catch(e){showError($('aiError'),'Your browser blocked saving the key. Try a normal (not private) browser window.');return}
+  $('connectStatus').innerHTML='<span style="color:var(--green);font-weight:700">● Connected to '+PROVIDERS[state.provider].name+' — key saved in this browser only</span>';
+  $('disconnectBtn').classList.remove('hidden'); updateAiMeta();
+};
+$('disconnectBtn').onclick=function(){try{localStorage.removeItem(storageKey());localStorage.removeItem('json-analyzer-key-'+state.provider)}catch(e){} $('apiKey').value='';loadKeyForProvider();updateAiMeta()};
+function getKey(){try{return (localStorage.getItem(storageKey())||localStorage.getItem('json-analyzer-key-'+state.provider)||$('apiKey').value||'').trim()}catch(e){return $('apiKey').value.trim()}}
+function updateAiMeta(){
+  var k=getKey();
+  if(!state.records.length)$('aiMeta').textContent='Import a JSON file first to ask AI about it.';
+  else if(!k)$('aiMeta').textContent=state.records.length+' records ready — connect your AI above to ask.';
+  else $('aiMeta').textContent=state.records.length+' records ready • Connected to '+PROVIDERS[state.provider].name;
+}
+function buildContext(){
+  var sampleSize=Math.min(20,state.records.length);
+  var truncated=state.records.length>sampleSize;
+  var fieldStats=state.fields.map(function(f){return {field:f.name,types:f.types,present:f.present+'/'+state.records.length+' ('+f.pct+'%)',unique:f.unique,details:f.detail}});
+  var ctx='DATASET OVERVIEW\nFile: '+state.fileName+'\nTotal records: '+state.records.length+'\nFields ('+state.fields.length+'): '+state.fields.map(function(f){return f.name}).join(', ')+'\nMissing values overall: '+(state.missingPct||0)+'%\n\nFIELD STATISTICS\n'+JSON.stringify(fieldStats,null,2)+'\n\nSAMPLE RECORDS ('+sampleSize+' of '+state.records.length+')\n'+JSON.stringify(state.records.slice(0,sampleSize),null,2);
+  return {text:ctx,truncated:truncated,sampleSize:sampleSize};
+}
+document.querySelectorAll('.preset').forEach(function(b){b.addEventListener('click',function(){$('questionBox').value=b.dataset.q;askAI()})});
+$('askBtn').onclick=askAI;
+async function askAI(){
+  var q=$('questionBox').value.trim();
+  $('aiError').classList.add('hidden'); $('sampleNotice').classList.add('hidden');
+  if(!state.records.length){showError($('aiError'),'No data imported yet. Import a .json file in step 1 first, then ask your question.');return}
+  if(!q){showError($('aiError'),'Please write a question, or tap one of the quick actions above.');return}
+  var key=getKey();
+  if(!key){showError($('aiError'),'You are not connected yet. Paste your '+PROVIDERS[state.provider].name+' API key above and tap “Connect my AI account”.');return}
+  var ctx=buildContext();
+  if(ctx.truncated){var n=document.createElement('div');n.className='note';n.textContent='Note: your file has '+state.records.length+' records, so only a sample of '+ctx.sampleSize+' records plus full field statistics was sent to the AI, to keep it fast and affordable on your account.';$('sampleNotice').innerHTML='';$('sampleNotice').appendChild(n);$('sampleNotice').classList.remove('hidden')}
+  $('answerBox').textContent='Thinking… sending your data summary to '+PROVIDERS[state.provider].name+'. Please wait.';
+  $('askBtn').disabled=true; $('askBtn').textContent='Asking AI…';
+  var prompt='You are a helpful data analyst. Answer in plain, simple, clear words. Use headings and bullet points where helpful.\n\n'+ctx.text+'\n\nUSER QUESTION\n'+q;
+  try{
+    var answer='';
+    if(state.provider==='openai') answer=await callOpenAI(key,prompt);
+    else if(state.provider==='anthropic') answer=await callAnthropic(key,prompt);
+    else answer=await callGemini(key,prompt);
+    $('answerBox').textContent=answer||'The AI returned an empty answer. Please try again.';
+  }catch(err){
+    var msg=err&&err.message?err.message:String(err);
+    if(/401|403|invalid|api key|unauthenticated|permission/i.test(msg)) msg='Your API key was rejected by '+PROVIDERS[state.provider].name+'. Check that you copied the full key correctly, that it is active, and (for OpenAI) that you have credit/billing set up. Original error: '+msg;
+    else if(/failed to fetch|network|load failed/i.test(msg)) msg='Network failure — could not reach '+PROVIDERS[state.provider].name+'. Check your internet connection and try again. ('+msg+')';
+    showError($('aiError'),msg);
+    $('answerBox').textContent='No answer yet — see the error above.';
+  }finally{$('askBtn').disabled=false;$('askBtn').textContent='Ask AI →'}
+}
+async function callOpenAI(key,prompt){
+  var res=await fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model:PROVIDERS.openai.model,messages:[{role:'user',content:prompt}],temperature:0.3})});
+  var data=await res.json().catch(function(){return{}}); if(!res.ok) throw new Error((data.error&&data.error.message)||('OpenAI error '+res.status));
+  return data.choices&&data.choices[0]&&data.choices[0].message&&data.choices[0].message.content;
+}
+async function callAnthropic(key,prompt){
+  var res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:PROVIDERS.anthropic.model,max_tokens:1500,messages:[{role:'user',content:prompt}]})});
+  var data=await res.json().catch(function(){return{}}); if(!res.ok) throw new Error((data.error&&data.error.message)||('Claude error '+res.status));
+  return data.content&&data.content.map(function(c){return c.text||''}).join('\n');
+}
+async function callGemini(key,prompt){
+  var url='https://generativelanguage.googleapis.com/v1beta/models/'+PROVIDERS.gemini.model+':generateContent';
+  var res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+  var data=await res.json().catch(function(){return{}}); if(!res.ok) throw new Error((data.error&&data.error.message)||('Gemini error '+res.status));
+  return data.candidates&&data.candidates[0]&&data.candidates[0].content&&data.candidates[0].content.parts&&data.candidates[0].content.parts.map(function(p){return p.text||''}).join('\n');
+}
+setProvider('openai');
+</script>
+</body>
+</html>
