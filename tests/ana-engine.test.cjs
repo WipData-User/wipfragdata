@@ -65,6 +65,27 @@ test('plain requests resolve to supported exact controls',()=>{
  assert.equal(E.request('Compare particle sphericity').analysis,'compare');assert.equal(E.request('ASTM flat and elongated').analysis,'elongation');assert.throws(()=>E.request('make a payment'));
  assert.equal(E.request('Evaluate elongation excluding particles below 9.5 mm').cutoffMm,9.5);
 });
+test('manifest summary CSV preserves individual and merged analysis rows',async()=>{
+ const f=fixture();f.set('summary.csv',enc.encode('Analysis Name,5 mm,10 mm,20 mm,D50\nImage A,.1,.5,1,10\nImage B,.2,.7,1,12\nMerged A and B,.15,.6,1,11'));
+ const d=await E.load(f);assert.equal(d.analyses.length,3);assert.deepEqual(d.analyses.map(a=>a.role),['analysis','analysis','merged']);assert.equal(d.psd[1].passing,.6);assert.equal(E.manifestMetrics(d).metrics.D50.value,11);
+});
+test('multiple JSON analyses preserve curves and explicit merged roles',()=>{
+ const a=E.jsonAnalyses(JSON.parse(fs.readFileSync(__dirname+'/multi-analysis-psd.json','utf8')),'curves.json');
+ assert.equal(a.length,3);assert.equal(a[0].psd[1].passing,.5);assert.equal(a[2].role,'merged');assert.equal(a[2].psd[1].diameter,10);
+ const retained=E.jsonAnalyses({name:'Retained',size_unit:'m',psd:[{size:.005,retained_fraction:.9},{size:.01,retained_fraction:.4}]},'r.json');assert.equal(retained[0].psd[1].diameter,10);assert.equal(retained[0].psd[1].passing,.6);
+});
+test('standalone wide WipFrag CSV supports all rows',()=>{
+ const a=E.csvAnalyses('Analysis Name,5 mm,10 mm,20 mm,D50\nA,.1,.5,1,10\nB,.2,.7,1,12\nMerged A and B,.15,.6,1,11','merged.csv');
+ assert.equal(a.length,3);assert.equal(a[2].role,'merged');assert.equal(a[1].metrics.D50.unit,'mm');
+});
+test('calculated merges use explicit weights without double-counting merged rows',()=>{
+ const a=E.jsonAnalyses(JSON.parse(fs.readFileSync(__dirname+'/multi-analysis-psd.json','utf8')),'curves.json');
+ assert.ok(Math.abs(E.mergePSD(a.slice(0,2),[1,1]).psd[1].passing-.6)<1e-12);
+ assert.ok(Math.abs(E.mergePSD(a.slice(0,2),[3,1]).psd[1].passing-.55)<1e-12);
+ assert.throws(()=>E.mergePSD(a,[1,1,1]),/double-counting/);
+ assert.throws(()=>E.mergePSD(a.slice(0,2),[0,1]),/positive/);
+ const b=structuredClone(a[1]);b.psd[0].diameter=4;assert.throws(()=>E.mergePSD([a[0],b],[1,1]),/matching/);
+});
 if(process.env.ANA_FIXTURE)test('real ANA integration: CRC, hashes, summary values and known elongation counts',async()=>{
  const data=fs.readFileSync(process.env.ANA_FIXTURE),files=await E.unzip(data),d=await E.load(files);
  assert.equal(d.particles.length,3145);assert.equal(d.psd.length,11);

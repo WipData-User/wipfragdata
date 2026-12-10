@@ -1,0 +1,5 @@
+[
+  {"sample_name":"Image A","diameter_unit":"mm","D50":10,"D80":15,"Sphericity":0.75,"psd_weighting":"Synthetic test basis","size_distribution":[{"size_mm":5,"percent_passing":10},{"size_mm":10,"percent_passing":50},{"size_mm":20,"percent_passing":100}]},
+  {"sample_name":"Image B","diameter_unit":"mm","D50":12,"D80":17,"Sphericity":0.7,"psd_weighting":"Synthetic test basis","size_distribution":[{"size_mm":5,"percent_passing":20},{"size_mm":10,"percent_passing":70},{"size_mm":20,"percent_passing":100}]},
+  {"sample_name":"Merged A and B","is_merged":true,"diameter_unit":"mm","D50":11,"Sphericity":0.73,"psd_weighting":"Synthetic test basis","size_distribution":[{"size_mm":5,"percent_passing":15},{"size_mm":10,"percent_passing":60},{"size_mm":20,"percent_passing":100}]}
+]
